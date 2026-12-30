@@ -1,0 +1,4543 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c141c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Valombre" />
+  
+  
+  
+  <title>Valombre : Les Braises d'Éther</title>
+  <style>
+:root {
+  --bg: #0c141c;
+  --panel: rgba(12, 20, 28, 0.84);
+  --border: rgba(46, 230, 214, 0.28);
+  --cyan: #2ee6d6;
+  --amber: #ff9638;
+  --gold: #ffd166;
+  --violet: #9b6bff;
+  --hp: #e64c4c;
+  --sta: #4ce6a6;
+  --xp: #4cb3ff;
+  --text: #eaf4f4;
+  --muted: #93aeb2;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#game-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.hidden { display: none !important; }
+
+/* TITLE SCREEN */
+#title-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 40%, rgba(12, 20, 28, 0.25), rgba(8, 12, 18, 0.82));
+  z-index: 40;
+  text-align: center;
+}
+
+.title-badge {
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  margin-bottom: 10px;
+}
+
+#title-screen h1 {
+  font-size: clamp(2.4rem, 8vw, 4.2rem);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 28px rgba(46, 230, 214, 0.45);
+}
+
+.title-sub {
+  font-size: clamp(0.95rem, 3vw, 1.2rem);
+  color: var(--gold);
+  margin-top: 6px;
+  margin-bottom: 28px;
+  letter-spacing: 0.14em;
+}
+
+.title-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(260px, 85vw);
+}
+
+.title-hint {
+  margin-top: 22px;
+  font-size: 12px;
+  color: var(--muted);
+  max-width: 340px;
+  line-height: 1.4;
+}
+
+/* BUTTONS */
+.ui-btn {
+  border: 1px solid var(--border);
+  background: rgba(24, 38, 48, 0.9);
+  color: var(--text);
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.ui-btn:active { transform: scale(0.96); }
+.ui-btn.primary { background: linear-gradient(135deg, #1ea39a, #2ee6d6); color: #081818; border-color: transparent; }
+.ui-btn.gold { background: linear-gradient(135deg, #d89b1c, #ffd166); color: #1b1200; border-color: transparent; }
+.ui-btn.small { padding: 8px 12px; font-size: 12px; border-radius: 9px; }
+.ui-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* HUD */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.hud-top-left {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  width: min(195px, 46vw);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  backdrop-filter: blur(8px);
+}
+
+.hud-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.gold-txt { color: var(--gold); }
+
+.bar-wrap {
+  position: relative;
+  height: 11px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+.bar-wrap.thin { height: 7px; }
+.bar-wrap.xp { height: 4px; margin-bottom: 0; }
+.bar { height: 100%; width: 100%; transition: width 0.12s ease; }
+.bar.hp { background: linear-gradient(90deg, #b82e2e, #ff5e5e); }
+.bar.sta { background: linear-gradient(90deg, #1ea377, #4ce6a6); }
+.bar.xp { background: var(--xp); }
+.bar.boss { background: linear-gradient(90deg, #ff5e2b, #c83bff); }
+
+.bar-txt {
+  position: absolute;
+  inset: 0;
+  font-size: 9px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 0 1px 2px #000;
+}
+
+.hud-top-right {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+}
+.icon-btn.has-badge::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  background: var(--gold);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--gold);
+}
+
+.hud-compass {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 5px 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#compass-arrow {
+  display: inline-block;
+  color: var(--cyan);
+  font-size: 13px;
+  transition: transform 0.08s linear;
+}
+
+.hud-quest-pill {
+  position: absolute;
+  top: calc(max(12px, env(safe-area-inset-top)) + 34px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: var(--gold);
+  background: rgba(12, 20, 28, 0.7);
+  padding: 3px 10px;
+  border-radius: 99px;
+  white-space: nowrap;
+  max-width: 72vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* BOSS BAR */
+#boss-hud {
+  position: absolute;
+  top: calc(max(12px, env(safe-area-inset-top)) + 64px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(360px, 84vw);
+  text-align: center;
+  background: rgba(18, 10, 24, 0.85);
+  border: 1px solid rgba(155, 107, 255, 0.55);
+  border-radius: 12px;
+  padding: 7px 12px;
+}
+#boss-name {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #e8c7ff;
+  margin-bottom: 5px;
+}
+
+/* TOUCH CONTROLS */
+#joy-zone {
+  position: absolute;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: max(18px, env(safe-area-inset-left));
+  width: 140px;
+  height: 140px;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#joy-base {
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  background: rgba(18, 30, 38, 0.45);
+  border: 2px solid rgba(46, 230, 214, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#joy-knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #7ffbf0, #1aa39a);
+  box-shadow: 0 0 14px rgba(46, 230, 214, 0.45);
+  pointer-events: none;
+}
+
+.action-cluster {
+  position: absolute;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  right: max(16px, env(safe-area-inset-right));
+  width: 185px;
+  height: 165px;
+  pointer-events: auto;
+}
+
+.act-btn {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: rgba(16, 28, 36, 0.72);
+  color: var(--text);
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+.act-btn:active { transform: scale(0.92); }
+
+#btn-attack {
+  width: 78px;
+  height: 78px;
+  right: 4px;
+  bottom: 4px;
+  background: radial-gradient(circle, rgba(255, 150, 56, 0.85), rgba(158, 62, 18, 0.85));
+  border-color: var(--gold);
+  font-size: 24px;
+}
+#btn-dodge {
+  width: 54px;
+  height: 54px;
+  right: 92px;
+  bottom: 6px;
+  border-color: var(--sta);
+  font-size: 18px;
+}
+#btn-special {
+  width: 56px;
+  height: 56px;
+  right: 68px;
+  bottom: 70px;
+  border-color: var(--cyan);
+  font-size: 20px;
+}
+#btn-special.on-cd { opacity: 0.45; }
+#btn-special.on-cd::after {
+  content: attr(data-cd);
+  position: absolute;
+  font-size: 12px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.65);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+#btn-potion {
+  width: 48px;
+  height: 48px;
+  right: 6px;
+  bottom: 96px;
+  border-color: #4fff9b;
+  font-size: 17px;
+}
+#pot-count {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  background: #143625;
+  border: 1px solid #4fff9b;
+  border-radius: 99px;
+  font-size: 10px;
+  padding: 0 5px;
+}
+#btn-interact {
+  width: 68px;
+  height: 68px;
+  right: 122px;
+  bottom: 84px;
+  border-color: var(--gold);
+  background: rgba(255, 209, 102, 0.22);
+  font-size: 18px;
+  animation: pulse 1.3s infinite ease-in-out;
+}
+#interact-label { font-size: 9px; margin-top: 2px; }
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(255, 209, 102, 0.4); }
+  50% { box-shadow: 0 0 18px rgba(255, 209, 102, 0.9); }
+}
+
+/* DAMAGE NUMBERS */
+#dmg-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  overflow: hidden;
+}
+.dmg-num {
+  position: absolute;
+  font-weight: 800;
+  font-size: 16px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+  animation: floatUp 0.82s ease-out forwards;
+}
+@keyframes floatUp {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(1.1); }
+  100% { opacity: 0; transform: translate(-50%, -44px) scale(0.9); }
+}
+
+/* TOAST */
+#toast {
+  position: fixed;
+  bottom: 180px;
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: rgba(12, 20, 28, 0.92);
+  border: 1px solid var(--cyan);
+  color: var(--text);
+  padding: 9px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 35;
+  text-align: center;
+  max-width: 86vw;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* MODALS */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 10, 15, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 50;
+  pointer-events: auto;
+}
+.modal-card {
+  width: min(460px, 94vw);
+  max-height: 86vh;
+  overflow-y: auto;
+  background: #111c26;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.modal-head h2 { font-size: 18px; }
+.dlg-role { font-size: 11px; color: var(--cyan); margin-bottom: 8px; }
+.dlg-text { font-size: 14px; line-height: 1.5; margin-bottom: 16px; color: #dceaea; }
+.dlg-actions { display: flex; flex-direction: column; gap: 8px; }
+
+.tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.tab-btn {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid transparent;
+  color: var(--muted);
+  padding: 8px;
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+.tab-btn.active { background: rgba(46, 230, 214, 0.16); color: var(--cyan); border-color: var(--cyan); }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.stat-row {
+  background: rgba(255, 255, 255, 0.04);
+  padding: 7px 10px;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.up-title { font-size: 12px; color: var(--gold); margin-bottom: 6px; }
+.up-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 12px; }
+
+.item-card, .quest-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.item-card.equipped { border-color: var(--cyan); }
+.item-card.legendary { border-color: var(--gold); background: rgba(255, 209, 102, 0.08); }
+.item-name { font-size: 13px; font-weight: 700; }
+.item-sub { font-size: 11px; color: var(--muted); }
+
+.quest-card { flex-direction: column; align-items: flex-start; gap: 4px; }
+.q-head { width: 100%; display: flex; justify-content: space-between; font-size: 13px; }
+.q-badge { font-size: 10px; padding: 2px 7px; border-radius: 99px; background: rgba(255,255,255,0.1); }
+.q-badge.ready { background: var(--gold); color: #1b1200; font-weight: 700; }
+.q-badge.done { background: #1ea377; color: #051c14; font-weight: 700; }
+.q-obj { font-size: 12px; color: #dceaea; }
+.q-meta { font-size: 11px; color: var(--muted); }
+
+.qual-row { display: flex; gap: 8px; margin: 10px 0 16px; }
+.qual-btn { flex: 1; padding: 9px; border-radius: 9px; background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid transparent; font-weight: 600; cursor: pointer; }
+.qual-btn.active { border-color: var(--cyan); color: var(--cyan); background: rgba(46, 230, 214, 0.14); }
+
+/* Responsive landscape compact tweak */
+@media (max-height: 460px) {
+  #joy-zone { width: 122px; height: 122px; }
+  #joy-base { width: 98px; height: 98px; }
+  .hud-quest-pill { display: none; }
+}
+
+
+/* V2: Mana bar, Spells bar & Zone pill */
+.bar.mp { background: linear-gradient(90deg, #2b6be6, #5eb8ff); }
+.hud-region-pill {
+  position: absolute;
+  top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  background: rgba(12, 20, 28, 0.65);
+  padding: 2px 9px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.spell-bar {
+  position: absolute;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+.spell-btn {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  border: 1px solid rgba(94, 184, 255, 0.55);
+  background: rgba(14, 24, 36, 0.8);
+  color: #fff;
+  font-size: 19px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+.spell-btn:active { transform: scale(0.92); }
+.spell-btn .mp-cost {
+  position: absolute;
+  bottom: 1px;
+  right: 3px;
+  font-size: 8px;
+  font-weight: 700;
+  color: #7cc6ff;
+}
+.spell-btn.on-cd { opacity: 0.42; }
+.spell-btn.on-cd::after {
+  content: attr(data-cd);
+  position: absolute;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(0,0,0,0.7);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+@media (max-width: 520px) {
+  .spell-bar {
+    bottom: max(158px, calc(env(safe-area-inset-bottom) + 150px));
+    left: max(16px, env(safe-area-inset-left));
+    transform: none;
+    gap: 6px;
+  }
+  .spell-btn { width: 42px; height: 42px; font-size: 17px; }
+}
+@media (max-height: 460px) {
+  .hud-region-pill { display: none; }
+}
+
+</style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="dmg-layer"></div>
+  <div id="toast"></div>
+
+  <!-- TITLE SCREEN -->
+  <div id="title-screen">
+    <div class="title-badge">RPG D'ACTION 3D · MOBILE</div>
+    <h1>VALOMBRE</h1>
+    <div class="title-sub">Les Braises d'Éther</div>
+    <div class="title-actions">
+      <button id="btn-continue" class="ui-btn gold hidden">Continuer</button>
+      <button id="btn-new-game" class="ui-btn primary">Nouvelle partie</button>
+    </div>
+    <div class="title-hint">
+      Mobile : joystick gauche, glisser à droite pour la caméra.<br />
+      Clavier : ZQSD/WASD · Espace (Attaque) · Shift (Esquive) · E (Interagir) · F (Spécial) · R (Potion)
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top-left">
+      <div class="hud-meta">
+        <span id="txt-lvl">Niv. 1</span>
+        <span id="txt-gold" class="gold-txt">35 Or</span>
+      </div>
+      <div class="bar-wrap">
+        <div id="bar-hp" class="bar hp"></div>
+        <span id="txt-hp" class="bar-txt">120/120</span>
+      </div>
+      <div class="bar-wrap thin"><div id="bar-sta" class="bar sta"></div></div>
+      <div class="bar-wrap thin"><div id="bar-mp" class="bar mp"></div></div>
+      <div class="bar-wrap xp"><div id="bar-xp" class="bar xp"></div></div>
+    </div>
+
+    <div class="hud-compass">
+      <span id="compass-arrow">▲</span>
+      <span id="compass-dist">Donjon</span>
+    </div>
+    <div id="hud-quest-text" class="hud-quest-pill">Le Gardien des Braises</div>
+    <div id="hud-region" class="hud-region-pill">Valombre</div>
+
+    <div class="hud-top-right">
+      <button id="btn-recenter" class="icon-btn" title="Recentrer caméra">◎</button>
+      <button id="btn-mute" class="icon-btn" title="Son">🔊</button>
+      <button id="btn-menu" class="icon-btn" title="Menu">☰</button>
+    </div>
+
+    <div id="boss-hud" class="hidden">
+      <div id="boss-name">Malakor, Gardien des Braises</div>
+      <div class="bar-wrap"><div id="bar-boss" class="bar boss"></div></div>
+    </div>
+
+    <!-- Left Virtual Joystick -->
+    <div id="joy-zone">
+      <div id="joy-base"><div id="joy-knob"></div></div>
+    </div>
+
+    <!-- Spell Bar -->
+    <div class="spell-bar">
+      <button id="btn-spell-fire" class="spell-btn" title="Boule de feu (1)">🔥<span class="mp-cost">20</span></button>
+      <button id="btn-spell-ice" class="spell-btn" title="Éclair de givre (2)">❄️<span class="mp-cost">25</span></button>
+      <button id="btn-spell-heal" class="spell-btn" title="Onde de soin (3)">✨<span class="mp-cost">30</span></button>
+    </div>
+
+    <!-- Right Touch Action Cluster -->
+    <div class="action-cluster">
+      <button id="btn-interact" class="act-btn hidden">✦<span id="interact-label">Interagir</span></button>
+      <button id="btn-potion" class="act-btn">🧪<span id="pot-count">3</span></button>
+      <button id="btn-special" class="act-btn">✹</button>
+      <button id="btn-dodge" class="act-btn">⟿</button>
+      <button id="btn-attack" class="act-btn">⚔</button>
+    </div>
+  </div>
+
+  <!-- DIALOGUE / SHOP / ALTAR MODAL -->
+  <div id="dialogue-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="dlg-speaker">PNJ</h2>
+        <button id="btn-close-dlg" class="ui-btn small">✕</button>
+      </div>
+      <div id="dlg-role" class="dlg-role"></div>
+      <div id="dlg-text" class="dlg-text"></div>
+      <div id="dlg-actions" class="dlg-actions"></div>
+    </div>
+  </div>
+
+  <!-- INVENTORY / QUESTS / SETTINGS MODAL -->
+  <div id="menu-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Journal du Héros</h2>
+        <button id="btn-close-modal" class="ui-btn small">✕</button>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="inv">Équipement</button>
+        <button class="tab-btn" data-tab="quests">Quêtes</button>
+        <button class="tab-btn" data-tab="settings">Options</button>
+      </div>
+      <div id="tab-inv">
+        <div id="inv-stats" class="stats-grid"></div>
+        <div id="inv-upgrades"></div>
+        <div id="inv-items"></div>
+      </div>
+      <div id="tab-quests" class="hidden">
+        <div id="quest-list"></div>
+      </div>
+      <div id="tab-settings" class="hidden">
+        <div class="item-name">Qualité graphique</div>
+        <div class="qual-row">
+          <button class="qual-btn" data-q="low">Basse</button>
+          <button class="qual-btn active" data-q="med">Moyenne</button>
+          <button class="qual-btn" data-q="high">Haute</button>
+        </div>
+        <div class="dlg-actions">
+          <button id="btn-manual-save" class="ui-btn primary">Sauvegarder maintenant</button>
+          <button id="btn-reset-save" class="ui-btn">Recommencer une partie</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY SCREEN -->
+  <div id="victory-screen" class="modal-backdrop hidden">
+    <div class="modal-card" style="text-align:center;">
+      <div class="title-badge">VICTOIRE</div>
+      <h2 style="color:var(--gold);margin-bottom:8px;">Malakor est vaincu !</h2>
+      <p class="dlg-text">Vous avez brisé la malédiction de Valombre et obtenu l'<strong>Épée des Braises d'Éther</strong> (+28 ATK), 250 XP et 150 Or.</p>
+      <div class="dlg-actions">
+        <button id="btn-vic-sun" class="ui-btn gold">Entrer au Village du Soleil</button>
+        <button id="btn-vic-continue" class="ui-btn primary">Continuer l'exploration</button>
+        <button id="btn-vic-restart" class="ui-btn">Nouvelle partie</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER SCREEN -->
+  <div id="gameover-screen" class="modal-backdrop hidden">
+    <div class="modal-card" style="text-align:center;">
+      <h2 style="color:#ff5e5e;margin-bottom:8px;">Vous êtes tombé...</h2>
+      <p class="dlg-text">Les braises d'éther vous rappellent au village. Vos objets et niveaux sont conservés.</p>
+      <div class="dlg-actions">
+        <button id="btn-go-retry" class="ui-btn primary">Reprendre au village</button>
+        <button id="btn-go-new" class="ui-btn">Nouvelle partie</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+// --- audio.js ---
+// Web Audio API synthesized sound engine for Valombre (no external audio files)
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+    this.master = null;
+    this.ambientTimer = null;
+    this.stepTimer = 0;
+    this.started = false;
+  }
+
+  unlock() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.42;
+      this.master.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    if (!this.started && this.ctx) {
+      this.started = true;
+      this.startAmbient();
+    }
+  }
+
+  setMuted(m) {
+    this.muted = !!m;
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(this.muted ? 0 : 0.42, this.ctx.currentTime, 0.04);
+    }
+  }
+
+  toggleMute() {
+    this.setMuted(!this.muted);
+    return this.muted;
+  }
+
+  _noiseBuffer(duration = 0.25) {
+    const len = Math.floor(this.ctx.sampleRate * duration);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+
+  playTone(freq, endFreq, dur, type = 'triangle', vol = 0.2, delay = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(40, freq), t);
+    if (endFreq !== freq) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), t + dur);
+    }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  playNoise(dur = 0.12, filterFreq = 900, vol = 0.15, q = 1.2) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this._noiseBuffer(dur);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(filterFreq, t);
+    filter.Q.value = q;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(filter);
+    filter.connect(g);
+    g.connect(this.master);
+    src.start(t);
+  }
+
+  footstep(inDungeon = false) {
+    const f = inDungeon ? 240 + Math.random() * 90 : 380 + Math.random() * 140;
+    this.playNoise(0.055, f, inDungeon ? 0.07 : 0.05, 1.5);
+  }
+
+  swordSwing(combo = 0) {
+    this.playNoise(0.14, 1400 + combo * 280, 0.18, 0.9);
+    this.playTone(260 + combo * 40, 95, 0.13, 'sawtooth', 0.06);
+  }
+
+  hit(heavy = false) {
+    this.playNoise(heavy ? 0.18 : 0.09, heavy ? 420 : 650, heavy ? 0.28 : 0.18, 0.8);
+    this.playTone(heavy ? 130 : 180, 48, heavy ? 0.16 : 0.09, 'square', heavy ? 0.14 : 0.08);
+  }
+
+  playerHurt() {
+    this.playNoise(0.18, 300, 0.22, 0.7);
+    this.playTone(170, 62, 0.22, 'sawtooth', 0.15);
+  }
+
+  dodge() {
+    this.playNoise(0.18, 720, 0.14, 1.1);
+    this.playTone(240, 140, 0.14, 'sine', 0.07);
+  }
+
+  special() {
+    this.playTone(320, 680, 0.28, 'sine', 0.18);
+    this.playTone(480, 960, 0.34, 'triangle', 0.12, 0.04);
+    this.playNoise(0.28, 1800, 0.16, 1.6);
+  }
+
+  potion() {
+    this.playTone(440, 660, 0.15, 'sine', 0.14);
+    this.playTone(660, 880, 0.22, 'sine', 0.12, 0.09);
+  }
+
+  chest() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+      this.playTone(n, n * 1.01, 0.28, 'triangle', 0.14, i * 0.075);
+    });
+  }
+
+  lever() {
+    this.playNoise(0.16, 320, 0.18, 2.2);
+    this.playTone(180, 110, 0.18, 'square', 0.08);
+    this.playTone(340, 420, 0.2, 'sine', 0.08, 0.08);
+  }
+
+  levelUp() {
+    [392, 493.88, 587.33, 783.99, 987.77].forEach((n, i) => {
+      this.playTone(n, n, 0.36, 'triangle', 0.16, i * 0.09);
+    });
+  }
+
+  bossAlert() {
+    this.playTone(92, 82, 0.9, 'sawtooth', 0.16);
+    this.playTone(138, 116, 0.85, 'sawtooth', 0.12, 0.08);
+    this.playNoise(0.55, 220, 0.18, 1.2);
+  }
+
+  bossPhase2() {
+    this.playTone(110, 220, 0.55, 'sawtooth', 0.18);
+    this.playTone(73.4, 55, 0.75, 'sawtooth', 0.18, 0.1);
+    this.playNoise(0.5, 900, 0.2, 0.9);
+  }
+
+  click() {
+    this.playTone(540, 420, 0.06, 'sine', 0.08);
+  }
+
+  npc() {
+    this.playTone(320 + Math.random() * 80, 290, 0.07, 'triangle', 0.07);
+  }
+
+  spellFire() {
+    this.playNoise(0.28, 700, 0.22, 0.8);
+    this.playTone(360, 110, 0.26, 'sawtooth', 0.14);
+  }
+
+  spellIce() {
+    this.playTone(980, 520, 0.24, 'triangle', 0.14);
+    this.playTone(1320, 880, 0.28, 'sine', 0.1, 0.04);
+    this.playNoise(0.22, 2400, 0.12, 2.0);
+  }
+
+  spellHeal() {
+    [440, 554.37, 659.25, 880].forEach((n, i) => {
+      this.playTone(n, n * 1.01, 0.3, 'sine', 0.11, i * 0.06);
+    });
+  }
+
+  sleep() {
+    [329.63, 392, 493.88, 659.25].forEach((n, i) => {
+      this.playTone(n, n, 0.55, 'triangle', 0.1, i * 0.18);
+    });
+  }
+
+  startAmbient() {
+    if (this.ambientTimer) clearInterval(this.ambientTimer);
+    const scale = [220, 261.63, 293.66, 329.63, 392, 440, 523.25];
+    let step = 0;
+    this.ambientTimer = setInterval(() => {
+      if (!this.ctx || this.muted || this.ctx.state !== 'running') return;
+      if (step % 4 === 0) {
+        this.playTone(110, 108, 2.8, 'sine', 0.032);
+        this.playTone(164.8, 162, 2.6, 'sine', 0.022, 0.1);
+      }
+      if (Math.random() < 0.65) {
+        const note = scale[Math.floor(Math.random() * scale.length)];
+        this.playTone(note, note * 0.998, 1.35, 'triangle', 0.028);
+      }
+      step++;
+    }, 1800);
+  }
+
+  dispose() {
+    if (this.ambientTimer) clearInterval(this.ambientTimer);
+    if (this.ctx) this.ctx.close().catch(() => {});
+  }
+}
+
+
+// --- quests.js ---
+// Quests, items catalog and progression definitions for Valombre
+
+const ITEMS = {
+  // Weapons
+  w_starter: { id: 'w_starter', name: "Épée d'Apprenti", type: 'weapon', atk: 6, cost: 0, desc: 'Lame légère forgée au village.' },
+  w_cyan:    { id: 'w_cyan',    name: 'Lame de Silex Cyan', type: 'weapon', atk: 12, cost: 70, desc: 'Tranchant infusé de cristal bioluminescent.' },
+  w_runic:   { id: 'w_runic',   name: 'Lame Runique', type: 'weapon', atk: 18, cost: 140, desc: 'Gravée de sceaux anciens du sanctuaire.' },
+  w_ember:   { id: 'w_ember',   name: "Épée des Braises d'Éther", type: 'weapon', atk: 28, cost: 0, legendary: true, desc: 'Relique légendaire arrachée à Malakor.' },
+  w_quartz:  { id: 'w_quartz',  name: 'Lame du Titan de Quartz', type: 'weapon', atk: 40, cost: 0, legendary: true, desc: 'Tranchant solaire forgé au cœur de la Caverne du Nord.' },
+
+  // Armors
+  a_starter: { id: 'a_starter', name: 'Tunique du Voyageur', type: 'armor', def: 2, cost: 0, desc: 'Protection souple et légère.' },
+  a_moss:    { id: 'a_moss',    name: 'Armure de Mousse Runique', type: 'armor', def: 6, cost: 80, desc: 'Tissée d’écorce et de runes protectrices.' },
+  a_obsidian:{ id: 'a_obsidian',name: "Cuirasse d'Obsidienne", type: 'armor', def: 12, cost: 160, desc: 'Forgée dans la pierre volcanique du gouffre.' },
+};
+
+const POTION_COST = 25;
+
+const INITIAL_QUESTS = () => ({
+  main_boss: {
+    id: 'main_boss',
+    title: 'Le Gardien des Braises',
+    giver: 'Sage Élaria',
+    type: 'main',
+    status: 'active', // locked | active | ready | done
+    progress: 0,
+    goal: 1,
+    objectiveText: "Vaincre Malakor dans l'arène du donjon",
+    rewardText: 'Épée légendaire, 250 XP, 150 Or',
+    target: { x: 0, z: -82, label: 'Malakor' },
+  },
+  hunt_shadows: {
+    id: 'hunt_shadows',
+    title: 'Chasse aux Ombres',
+    giver: 'Mara la Cueilleuse',
+    type: 'side',
+    status: 'available',
+    progress: 0,
+    goal: 3,
+    objectiveText: 'Éliminer 3 ennemis du donjon',
+    rewardText: '90 XP, 60 Or, 2 Potions',
+    target: { x: 0, z: -10, label: 'Donjon' },
+  },
+  collect_relics: {
+    id: 'collect_relics',
+    title: "Les 3 Reliques d'Éther",
+    giver: 'Sage Élaria',
+    type: 'side',
+    status: 'available',
+    progress: 0,
+    goal: 3,
+    objectiveText: 'Retrouver 3 reliques lumineuses dans le donjon',
+    rewardText: '130 XP, 90 Or, Armure Runique',
+    target: { x: 0, z: -8, label: 'Relique' },
+  },
+  altar_choice: {
+    id: 'altar_choice',
+    title: "L'Autel de l'Aube",
+    giver: 'Mara la Cueilleuse',
+    type: 'side',
+    status: 'available',
+    progress: 0,
+    goal: 1,
+    choice: null, // 'purify' | 'absorb'
+    objectiveText: "Activer l'autel dans la salle des leviers",
+    rewardText: 'Bénédiction permanente + 80 XP',
+    target: { x: -10, z: -27, label: 'Autel' },
+  },
+  // --- ACTE II : FORÊT DENSE (OUEST) ---
+  forest_wolves: {
+    id: 'forest_wolves',
+    title: 'Les Loups de Mousse',
+    giver: 'Chasseur Kael',
+    type: 'side',
+    act: 'act2',
+    status: 'available',
+    progress: 0,
+    goal: 4,
+    objectiveText: 'Vaincre 4 créatures dans la Forêt Dense (ouest)',
+    rewardText: '160 XP, 110 Or, 2 Potions',
+    target: { x: -50, z: 0, label: 'Forêt' },
+  },
+  forest_shrooms: {
+    id: 'forest_shrooms',
+    title: 'Champignons Solaires',
+    giver: 'Herboriste Sylvie',
+    type: 'side',
+    act: 'act2',
+    status: 'available',
+    progress: 0,
+    goal: 3,
+    objectiveText: 'Cueillir 3 champignons solaires dans la Forêt Dense',
+    rewardText: '150 XP, 95 Or, 2 Potions',
+    target: { x: -55, z: -10, label: 'Champignon' },
+  },
+  // --- ACTE II : PLAINES & CHAMPS (EST) ---
+  fields_scarecrows: {
+    id: 'fields_scarecrows',
+    title: 'Épouvantails Maudits',
+    giver: 'Fermier Gaspard',
+    type: 'side',
+    act: 'act2',
+    status: 'available',
+    progress: 0,
+    goal: 3,
+    objectiveText: 'Détruire 3 épouvantails/brigands dans les Champs (est)',
+    rewardText: '160 XP, 120 Or',
+    target: { x: 50, z: 2, label: 'Champs' },
+  },
+  fields_wheat: {
+    id: 'fields_wheat',
+    title: 'Sacs de Blé Volés',
+    giver: 'Meunière Clara',
+    type: 'side',
+    act: 'act2',
+    status: 'available',
+    progress: 0,
+    goal: 3,
+    objectiveText: 'Récupérer 3 sacs de blé dans les Plaines (est)',
+    rewardText: '150 XP, 110 Or, 1 Potion',
+    target: { x: 58, z: -10, label: 'Blé' },
+  },
+  // --- ACTE II : CAVERNE DU NORD (2e DONJON) ---
+  cave_main: {
+    id: 'cave_main',
+    title: 'La Caverne du Nord',
+    giver: 'Capitaine Mireille',
+    type: 'main',
+    act: 'act2',
+    status: 'available',
+    progress: 0,
+    goal: 1,
+    objectiveText: 'Vaincre Vorgath, Titan de Quartz au fond de la Caverne',
+    rewardText: 'Lame du Titan, 420 XP, 250 Or',
+    target: { x: 0, z: -102, label: 'Vorgath' },
+  },
+  cave_quartz: {
+    id: 'cave_quartz',
+    title: 'Cristaux de Quartz',
+    giver: 'Mineur Borin',
+    type: 'side',
+    act: 'act2',
+    status: 'available',
+    progress: 0,
+    goal: 3,
+    objectiveText: 'Récolter 3 cristaux dans la Caverne du Nord',
+    rewardText: '190 XP, 140 Or',
+    target: { x: -4, z: -68, label: 'Cristal' },
+  },
+  cave_guardians: {
+    id: 'cave_guardians',
+    title: 'Gardiens de la Caverne',
+    giver: 'Érudite Nadia',
+    type: 'side',
+    act: 'act2',
+    status: 'available',
+    progress: 0,
+    goal: 4,
+    objectiveText: 'Éliminer 4 ennemis dans la Caverne du Nord',
+    rewardText: '210 XP, 150 Or, 2 Potions',
+    target: { x: 0, z: -64, label: 'Caverne' },
+  },
+});
+
+function getActiveQuestTarget(quests, relics = [], act = 'act1', pickups = []) {
+  if (act === 'act2') {
+    const turnIn = {
+      forest_wolves: { x: -14, z: 4, label: 'Kael' },
+      forest_shrooms: { x: -14, z: 12, label: 'Sylvie' },
+      fields_scarecrows: { x: 14, z: 4, label: 'Gaspard' },
+      fields_wheat: { x: 52, z: -2, label: 'Clara' },
+      cave_quartz: { x: -8, z: -34, label: 'Borin' },
+      cave_guardians: { x: 8, z: -34, label: 'Nadia' },
+      cave_main: { x: 0, z: -12, label: 'Mireille' },
+    };
+    for (const id of Object.keys(turnIn)) {
+      if (quests[id] && quests[id].status === 'ready') return turnIn[id];
+    }
+    const nextPickup = (kind) => pickups.find(p => p.kind === kind && !p.collected);
+    if (quests.forest_shrooms?.status === 'active') {
+      const p = nextPickup('shroom'); if (p) return { x: p.x, z: p.z, label: 'Champignon' };
+    }
+    if (quests.fields_wheat?.status === 'active') {
+      const p = nextPickup('wheat'); if (p) return { x: p.x, z: p.z, label: 'Blé' };
+    }
+    if (quests.cave_quartz?.status === 'active') {
+      const p = nextPickup('quartz'); if (p) return { x: p.x, z: p.z, label: 'Cristal' };
+    }
+    if (quests.forest_wolves?.status === 'active') return { x: -50, z: 0, label: 'Forêt' };
+    if (quests.fields_scarecrows?.status === 'active') return { x: 52, z: 4, label: 'Champs' };
+    if (quests.cave_guardians?.status === 'active') return { x: 0, z: -64, label: 'Caverne' };
+    if (quests.cave_main?.status === 'active') return { x: 0, z: -102, label: 'Vorgath' };
+    return { x: 0, z: 0, label: 'Village' };
+  }
+  // Act I original logic
+  for (const id of ['hunt_shadows', 'altar_choice']) {
+    if (quests[id] && quests[id].status === 'ready') {
+      return { x: 9, z: 17, label: 'Mara' };
+    }
+  }
+  if (quests.collect_relics && quests.collect_relics.status === 'ready') {
+    return { x: 0, z: 13, label: 'Élaria' };
+  }
+  if (quests.collect_relics && quests.collect_relics.status === 'active') {
+    const nextRelic = relics.find(r => !r.collected);
+    if (nextRelic) return { x: nextRelic.x, z: nextRelic.z, label: 'Relique' };
+  }
+  if (quests.altar_choice && quests.altar_choice.status === 'active') {
+    return { x: -10, z: -27, label: 'Autel' };
+  }
+  if (quests.hunt_shadows && quests.hunt_shadows.status === 'active') {
+    return { x: 0, z: -26, label: 'Ennemis' };
+  }
+  if (quests.main_boss && quests.main_boss.status === 'active') {
+    return { x: 0, z: -82, label: 'Malakor' };
+  }
+  return { x: 0, z: -93, label: 'Portail Soleil' };
+}
+
+
+// --- world.js ---
+// Procedural 3D world: Village Hub + Multi-room Dungeon + Colliders + Interactables
+
+function makeCanvasTexture(width, height, drawFn, repeatX = 1, repeatY = 1) {
+  const c = document.createElement('canvas');
+  c.width = width;
+  c.height = height;
+  const ctx = c.getContext('2d');
+  drawFn(ctx, width, height);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  return tex;
+}
+
+function buildWorld(scene, quality = 'med') {
+  const world = {
+    colliders: [], // { id?, minX, maxX, minZ, maxZ, active }
+    gates: {},     // id -> { mesh, collider, open, targetY, closedY }
+    torches: [],   // { light, flame, baseIntensity, phase }
+    crystals: [],  // floating/pulsing crystals
+    npcs: [],      // { id, name, role, x, z, mesh, interactRadius }
+    chests: [],    // { id, x, z, mesh, lid, opened, reward }
+    levers: [],    // { id, x, z, mesh, handle, pulled, label, onPull }
+    relics: [],    // { id, x, z, mesh, collected }
+    altar: null,   // { x, z, mesh, crystal, used }
+    embers: null,
+    emberData: [],
+    floorMeshes: [],
+    disposeList: [],
+  };
+
+  // Procedural textures
+  const grassTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#1d2d29';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 600; i++) {
+      const x = Math.random() * w;
+      const y = Math.random() * h;
+      const r = 2 + Math.random() * 6;
+      ctx.fillStyle = Math.random() > 0.35 ? 'rgba(46,74,60,0.45)' : 'rgba(26,42,38,0.5)';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = 0; i < 24; i++) {
+      ctx.fillStyle = 'rgba(46,230,214,0.06)';
+      ctx.beginPath();
+      ctx.arc(Math.random() * w, Math.random() * h, 4 + Math.random() * 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }, 10, 8);
+
+  const stoneTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#262f38';
+    ctx.fillRect(0, 0, w, h);
+    const rows = 4, cols = 4;
+    const rw = w / cols, rh = h / rows;
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * (rw * 0.5);
+      for (let c = -1; c <= cols; c++) {
+        const shade = 34 + Math.floor(Math.random() * 16);
+        ctx.fillStyle = `rgb(${shade}, ${shade + 7}, ${shade + 14})`;
+        ctx.fillRect(c * rw + off + 2, r * rh + 2, rw - 4, rh - 4);
+      }
+    }
+    // subtle moss
+    for (let i = 0; i < 80; i++) {
+      ctx.fillStyle = 'rgba(55,110,92,0.12)';
+      ctx.fillRect(Math.random() * w, Math.random() * h, 5, 5);
+    }
+  }, 6, 6);
+
+  const wallTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#1b222a';
+    ctx.fillRect(0, 0, w, h);
+    const rows = 6, cols = 3;
+    const rw = w / cols, rh = h / rows;
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * (rw * 0.5);
+      for (let c = -1; c <= cols; c++) {
+        const v = 42 + Math.floor(Math.random() * 20);
+        ctx.fillStyle = `rgb(${v}, ${v + 8}, ${v + 12})`;
+        ctx.fillRect(c * rw + off + 2, r * rh + 2, rw - 4, rh - 4);
+      }
+    }
+    // moss band at bottom
+    const g = ctx.createLinearGradient(0, h * 0.65, 0, h);
+    g.addColorStop(0, 'rgba(38,94,76,0)');
+    g.addColorStop(1, 'rgba(38,94,76,0.45)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, h * 0.65, w, h * 0.35);
+  }, 3, 1.5);
+
+  const plazaTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#334047';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(46,230,214,0.18)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, 22 + i * 20, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }, 1, 1);
+
+  world.disposeList.push(grassTex, stoneTex, wallTex, plazaTex);
+
+  // Shared materials
+  const matGrass = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.92, metalness: 0.05 });
+  const matDungeonFloor = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.85, metalness: 0.1 });
+  const matWall = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.88, metalness: 0.08 });
+  const matArch = new THREE.MeshStandardMaterial({ color: 0x3b4852, roughness: 0.78, metalness: 0.15 });
+  const matPillar = new THREE.MeshStandardMaterial({ color: 0x33404a, roughness: 0.8, metalness: 0.12 });
+  const matWood = new THREE.MeshStandardMaterial({ color: 0x5c3c28, roughness: 0.9 });
+  const matRoof = new THREE.MeshStandardMaterial({ color: 0x243b42, roughness: 0.85 });
+  const matCyan = new THREE.MeshStandardMaterial({ color: 0x2ee6d6, emissive: 0x16a39a, emissiveIntensity: 0.9, roughness: 0.25 });
+  const matGold = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xb87a00, emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.65 });
+  const matFlame = new THREE.MeshBasicMaterial({ color: 0xffa64d });
+  const matBossRune = new THREE.MeshBasicMaterial({ color: 0x9b6bff, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+  const matLeaf = new THREE.MeshStandardMaterial({ color: 0x1e4d41, roughness: 0.9 });
+  const matRock = new THREE.MeshStandardMaterial({ color: 0x3c464e, roughness: 0.92 });
+
+  const enableShadows = quality === 'high';
+
+  // Helper: add wall mesh + AABB collider
+  function addWall(x, z, w, d, h = 5.4, mat = matWall, id = null) {
+    const geo = new THREE.BoxGeometry(w, h, d);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, h / 2, z);
+    mesh.receiveShadow = true;
+    if (enableShadows) mesh.castShadow = true;
+    scene.add(mesh);
+    const col = { id, minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, active: true };
+    world.colliders.push(col);
+    return { mesh, col };
+  }
+
+  function addFloor(x, z, w, d, mat, y = 0) {
+    const geo = new THREE.PlaneGeometry(w, d);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, y, z);
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    world.floorMeshes.push(mesh);
+    return mesh;
+  }
+
+  function addPillar(x, z, radius = 0.85, h = 5.6, crystalTop = false) {
+    const g = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(radius * 2.2, 0.7, radius * 2.2), matArch);
+    base.position.y = 0.35;
+    g.add(base);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.82, radius * 0.92, h, 8), matPillar);
+    shaft.position.y = h / 2;
+    if (enableShadows) shaft.castShadow = true;
+    shaft.receiveShadow = true;
+    g.add(shaft);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(radius * 2.1, 0.5, radius * 2.1), matArch);
+    cap.position.y = h;
+    g.add(cap);
+    if (crystalTop) {
+      const crys = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), matCyan);
+      crys.position.y = h + 0.7;
+      g.add(crys);
+      world.crystals.push({ mesh: crys, baseY: h + 0.7, phase: Math.random() * 6 });
+    }
+    g.position.set(x, 0, z);
+    scene.add(g);
+    world.colliders.push({
+      minX: x - radius * 0.95, maxX: x + radius * 0.95,
+      minZ: z - radius * 0.95, maxZ: z + radius * 0.95,
+      active: true,
+    });
+  }
+
+  function addTorch(x, z, y = 2.6, color = 0xff9638, dist = 12) {
+    const g = new THREE.Group();
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, y, 6), matWood);
+    post.position.y = y / 2;
+    g.add(post);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.14, 0.25, 6), matArch);
+    cup.position.y = y;
+    g.add(cup);
+    const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), new THREE.MeshBasicMaterial({ color }));
+    flame.position.y = y + 0.3;
+    g.add(flame);
+    g.position.set(x, 0, z);
+    scene.add(g);
+
+    const addLight = quality !== 'low' || world.torches.length < 4;
+    let light = null;
+    if (addLight && world.torches.length < (quality === 'high' ? 14 : quality === 'med' ? 9 : 4)) {
+      light = new THREE.PointLight(color, 1.85, dist, 1.7);
+      light.position.set(x, y + 0.55, z);
+      scene.add(light);
+    }
+    world.torches.push({ light, flame, baseIntensity: 1.85, phase: Math.random() * 10 });
+  }
+
+  function addTree(x, z, scale = 1) {
+    const g = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * scale, 0.34 * scale, 2.2 * scale, 6), matWood);
+    trunk.position.y = 1.1 * scale;
+    g.add(trunk);
+    const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.7 * scale, 3.0 * scale, 7), matLeaf);
+    c1.position.y = 3.1 * scale;
+    g.add(c1);
+    const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.25 * scale, 2.4 * scale, 7), matLeaf);
+    c2.position.y = 4.6 * scale;
+    g.add(c2);
+    g.position.set(x, 0, z);
+    scene.add(g);
+    world.colliders.push({
+      minX: x - 0.55 * scale, maxX: x + 0.55 * scale,
+      minZ: z - 0.55 * scale, maxZ: z + 0.55 * scale,
+      active: true,
+    });
+  }
+
+  function addHouse(x, z, rotY = 0) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.4, 4.4), matArch);
+    body.position.y = 1.7;
+    g.add(body);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(4.4, 2.4, 4), matRoof);
+    roof.rotation.y = Math.PI / 4;
+    roof.position.y = 4.5;
+    g.add(roof);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.0, 0.2), matWood);
+    door.position.set(0, 1.0, 2.22);
+    g.add(door);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.15), new THREE.MeshBasicMaterial({ color: 0xffc86b }));
+    win.position.set(-1.6, 1.9, 2.22);
+    g.add(win);
+    const win2 = win.clone();
+    win2.position.x = 1.6;
+    g.add(win2);
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+    scene.add(g);
+    world.colliders.push({ minX: x - 3.0, maxX: x + 3.0, minZ: z - 2.6, maxZ: z + 2.6, active: true });
+  }
+
+  function addRock(x, z, s = 1) {
+    const r = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), matRock);
+    r.position.set(x, s * 0.55, z);
+    r.rotation.set(Math.random(), Math.random(), Math.random());
+    scene.add(r);
+    if (s > 0.7) {
+      world.colliders.push({ minX: x - s * 0.85, maxX: x + s * 0.85, minZ: z - s * 0.85, maxZ: z + s * 0.85, active: true });
+    }
+  }
+
+  function addGate(id, x, z, w, h, d, color = 0x2ee6d6, startOpen = false) {
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0x22303c, emissive: color, emissiveIntensity: 0.45, roughness: 0.4, metalness: 0.5,
+    });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    mesh.position.set(x, startOpen ? h + 2.5 : h / 2, z);
+    scene.add(mesh);
+    const col = { id, minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, active: !startOpen };
+    world.colliders.push(col);
+    world.gates[id] = { mesh, col, open: startOpen, closedY: h / 2, openY: h + 2.5, targetY: startOpen ? h + 2.5 : h / 2 };
+  }
+
+  function makeNPC(id, name, role, x, z, cloakColor, accentColor) {
+    const g = new THREE.Group();
+    const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.56, 1.5, 8), new THREE.MeshStandardMaterial({ color: cloakColor, roughness: 0.7 }));
+    robe.position.y = 0.75;
+    g.add(robe);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 10), new THREE.MeshStandardMaterial({ color: 0xe6c3a5, roughness: 0.6 }));
+    head.position.y = 1.75;
+    g.add(head);
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.55, 7), new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.6 }));
+    hat.position.y = 2.15;
+    g.add(hat);
+    // Floating quest diamond indicator
+    const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color: accentColor }));
+    marker.position.y = 2.85;
+    g.add(marker);
+    // Soft ground ring
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.85, 1.05, 24),
+      new THREE.MeshBasicMaterial({ color: accentColor, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.04;
+    g.add(ring);
+
+    g.position.set(x, 0, z);
+    scene.add(g);
+    world.npcs.push({ id, name, role, x, z, mesh: g, marker, interactRadius: 3.1 });
+  }
+
+  function makeChest(id, x, z, reward, isGold = false) {
+    const g = new THREE.Group();
+    const baseMat = isGold ? matGold : matWood;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.65, 0.85), baseMat);
+    base.position.y = 0.325;
+    g.add(base);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.12, 0.9), matGold);
+    trim.position.y = 0.62;
+    g.add(trim);
+    const lidPivot = new THREE.Group();
+    lidPivot.position.set(0, 0.65, -0.42);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.34, 0.85), baseMat);
+    lid.position.set(0, 0.17, 0.42);
+    lidPivot.add(lid);
+    g.add(lidPivot);
+    const glow = new THREE.Mesh(
+      new THREE.RingGeometry(0.7, 0.92, 20),
+      new THREE.MeshBasicMaterial({ color: isGold ? 0xffd166 : 0x2ee6d6, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
+    );
+    glow.rotation.x = -Math.PI / 2;
+    glow.position.y = 0.04;
+    g.add(glow);
+
+    g.position.set(x, 0, z);
+    scene.add(g);
+    world.chests.push({ id, x, z, mesh: g, lid: lidPivot, glow, opened: false, reward, interactRadius: 2.6 });
+  }
+
+  function makeLever(id, x, z, label, onPull) {
+    const g = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.35, 0.8), matArch);
+    base.position.y = 0.175;
+    g.add(base);
+    const handlePivot = new THREE.Group();
+    handlePivot.position.y = 0.35;
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.05, 6), matPillar);
+    rod.position.y = 0.52;
+    handlePivot.add(rod);
+    const orb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.2, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0xff5a5a, emissive: 0xcc2222, emissiveIntensity: 0.9 })
+    );
+    orb.position.y = 1.05;
+    handlePivot.add(orb);
+    handlePivot.rotation.z = -0.45;
+    g.add(handlePivot);
+    g.position.set(x, 0, z);
+    scene.add(g);
+    world.levers.push({ id, x, z, mesh: g, handle: handlePivot, orb, pulled: false, label, onPull, interactRadius: 2.7 });
+  }
+
+  function makeRelic(id, x, z) {
+    const g = new THREE.Group();
+    const crystal = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.45, 0),
+      new THREE.MeshStandardMaterial({ color: 0x6bffef, emissive: 0x2ee6d6, emissiveIntensity: 1.2, roughness: 0.15 })
+    );
+    crystal.position.y = 1.2;
+    g.add(crystal);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.8, 24),
+      new THREE.MeshBasicMaterial({ color: 0x2ee6d6, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.05;
+    g.add(ring);
+    g.position.set(x, 0, z);
+    scene.add(g);
+    world.relics.push({ id, x, z, mesh: g, crystal, collected: false, interactRadius: 2.5 });
+  }
+
+  // =========================================================================
+  // 1. OUTDOOR VILLAGE HUB (South: z from 4 to 36)
+  // =========================================================================
+  addFloor(0, 20, 56, 36, matGrass, 0);
+  // Central plaza disc
+  const plaza = new THREE.Mesh(new THREE.CircleGeometry(7.2, 24), new THREE.MeshStandardMaterial({ map: plazaTex, roughness: 0.85 }));
+  plaza.rotation.x = -Math.PI / 2;
+  plaza.position.set(0, 0.03, 19);
+  plaza.receiveShadow = true;
+  scene.add(plaza);
+  // Path to dungeon
+  addFloor(0, 9.5, 5.4, 11.5, matDungeonFloor, 0.02);
+
+  // Central bioluminescent crystal fountain
+  const fountainBase = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.2, 0.7, 10), matArch);
+  fountainBase.position.set(0, 0.35, 19);
+  scene.add(fountainBase);
+  const bigCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), matCyan);
+  bigCrystal.position.set(0, 1.9, 19);
+  scene.add(bigCrystal);
+  world.crystals.push({ mesh: bigCrystal, baseY: 1.9, phase: 0 });
+  world.colliders.push({ minX: -2.0, maxX: 2.0, minZ: 17.0, maxZ: 21.0, active: true });
+
+  // Village houses
+  addHouse(-15, 22, 0.55);
+  addHouse(15, 24, -0.5);
+  addHouse(-14, 11, 0.9);
+
+  // Village torches
+  addTorch(-4.2, 19, 2.4, 0xff9638, 12);
+  addTorch(4.2, 19, 2.4, 0xff9638, 12);
+  addTorch(-3.6, 5.5, 2.7, 0x2ee6d6, 13);
+  addTorch(3.6, 5.5, 2.7, 0x2ee6d6, 13);
+
+  // Trees & rocks around perimeter
+  [
+    [-21, 10, 1.2], [-20, 29, 1.4], [-9, 32, 1.1], [2, 33, 1.3],
+    [12, 32, 1.1], [21, 29, 1.3], [21, 15, 1.2], [18, 9, 1.0],
+    [-19, 17, 1.0], [10, 10, 0.95],
+  ].forEach(([tx, tz, sc]) => addTree(tx, tz, sc));
+
+  addRock(-11, 26, 0.95);
+  addRock(8, 28, 1.1);
+  addRock(-6, 9, 0.85);
+  addRock(7, 8, 0.9);
+
+  // Soft boundary walls around village
+  addWall(0, 35, 50, 2, 2.2, matRock);
+  addWall(-24, 19.5, 2, 31, 2.2, matRock);
+  addWall(24, 19.5, 2, 31, 2.2, matRock);
+  // Village north boundary flanking dungeon entrance (x: -3..3 open)
+  addWall(-13.5, 4, 21, 2, 5.8, matWall);
+  addWall(13.5, 4, 21, 2, 5.8, matWall);
+
+  // Dungeon entrance archway lintel
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(8.5, 1.5, 2.6), matArch);
+  lintel.position.set(0, 5.2, 4);
+  scene.add(lintel);
+  const archGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), matCyan);
+  archGem.position.set(0, 5.9, 5.1);
+  scene.add(archGem);
+  world.crystals.push({ mesh: archGem, baseY: 5.9, phase: 1.5 });
+
+  // 3 Interactive NPCs
+  makeNPC('blacksmith', 'Forgeron Torin', 'Marchand & Forgeron', -9, 16, 0x5c3626, 0xff9638);
+  makeNPC('sage', 'Sage Élaria', 'Quête Principale & Reliques', 0, 13, 0x1e4c5c, 0x2ee6d6);
+  makeNPC('villager', 'Mara la Cueilleuse', 'Quêtes Secondaires', 9, 17, 0x2f5438, 0xffd166);
+
+  // =========================================================================
+  // 2. ROOM 1: HALL D'ENTRÉE (x: -12..12, z: -16..4)
+  // =========================================================================
+  addFloor(0, -6, 26, 22, matDungeonFloor, 0);
+  addWall(-12.5, -6, 1.5, 22, 5.8);
+  addWall(12.5, -6, 1.5, 22, 5.8);
+  // North wall with doorway x: -3..3
+  addWall(-8, -16, 10, 1.5, 5.8);
+  addWall(8, -16, 10, 1.5, 5.8);
+  addPillar(-6.5, -2, 0.75, 5.4, true);
+  addPillar(6.5, -2, 0.75, 5.4, true);
+  addPillar(-6.5, -10.5, 0.75, 5.4, false);
+  addPillar(6.5, -10.5, 0.75, 5.4, false);
+  addTorch(-9, -6, 2.5, 0xff9638, 12);
+  addTorch(9, -6, 2.5, 0xff9638, 12);
+
+  makeChest('chest_hall', -8.8, -12.5, { gold: 45, potions: 1 }, false);
+  makeRelic('relic_1', 9.0, -12.2);
+
+  // =========================================================================
+  // 3. ROOM 2: SALLE DES LEVIERS (x: -14..14, z: -38..-16)
+  // =========================================================================
+  addFloor(0, -27, 30, 23, matDungeonFloor, 0);
+  addWall(-14.5, -27, 1.5, 23, 5.8);
+  // East wall with secret doorway z: -31..-25
+  addWall(14.5, -20.5, 1.5, 9, 5.8);
+  addWall(14.5, -34.5, 1.5, 7, 5.8);
+  // North wall with rune gate doorway x: -3..3
+  addWall(-8.8, -38, 11.6, 1.5, 5.8);
+  addWall(8.8, -38, 11.6, 1.5, 5.8);
+
+  addPillar(-8, -22, 0.75, 5.4);
+  addPillar(8, -22, 0.75, 5.4);
+  addPillar(-8, -32, 0.75, 5.4, true);
+  addPillar(8, -32, 0.75, 5.4, true);
+  addTorch(-11, -27, 2.5, 0x2ee6d6, 13);
+  addTorch(11, -27, 2.5, 0x2ee6d6, 13);
+
+  // Rune Gate north (opens when levers A & B pulled)
+  addGate('rune_gate', 0, -38, 6.2, 5.2, 0.9, 0x2ee6d6, false);
+  // Secret Gate east (opens when lever C pulled)
+  addGate('secret_gate', 14.5, -28, 0.9, 5.2, 6.2, 0xffd166, false);
+
+  makeLever('lever_a', -5.5, -21, 'Levier du Nord-Ouest', null);
+  makeLever('lever_b', 5.5, -21, 'Levier du Nord-Est', null);
+  makeLever('lever_c', 11.2, -34.2, 'Levier Secret', null);
+
+  // Autel de l'Aube (Interaction/Choice quest)
+  const altarGroup = new THREE.Group();
+  const altarBase = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.1, 1.6), matArch);
+  altarBase.position.y = 0.55;
+  altarGroup.add(altarBase);
+  const altarCrystal = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.55, 0),
+    new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffaa33, emissiveIntensity: 1.0 })
+  );
+  altarCrystal.position.y = 1.9;
+  altarGroup.add(altarCrystal);
+  altarGroup.position.set(-10, 0, -27);
+  scene.add(altarGroup);
+  world.altar = { x: -10, z: -27, mesh: altarGroup, crystal: altarCrystal, used: false, interactRadius: 3.0 };
+  world.colliders.push({ minX: -11.2, maxX: -8.8, minZ: -28, maxZ: -26, active: true });
+
+  // =========================================================================
+  // 4. ROOM 3: SALLE AU TRÉSOR CACHÉE (x: 14..30, z: -38..-20)
+  // =========================================================================
+  addFloor(22, -29, 17, 19, matDungeonFloor, 0);
+  addWall(30.5, -29, 1.5, 19, 5.8);
+  addWall(22, -20, 17, 1.5, 5.8);
+  addWall(22, -38, 17, 1.5, 5.8);
+  addTorch(22, -23, 2.4, 0xffd166, 12);
+  addTorch(22, -35, 2.4, 0xffd166, 12);
+
+  makeChest('chest_secret_1', 26.5, -26, { item: 'w_runic', gold: 40 }, true);
+  makeChest('chest_secret_2', 26.5, -32, { item: 'a_obsidian', gold: 100, potions: 2 }, true);
+  makeRelic('relic_2', 22, -29);
+
+  // =========================================================================
+  // 5. ROOM 4: COULOIR DE COMBAT (x: -9..9, z: -66..-38)
+  // =========================================================================
+  addFloor(0, -52, 20, 29, matDungeonFloor, 0);
+  addWall(-9.5, -52, 1.5, 29, 5.8);
+  addWall(9.5, -52, 1.5, 29, 5.8);
+  // North wall into Boss Arena (doorway x: -3.5..3.5)
+  addWall(-6.8, -66, 6.6, 1.5, 6.2);
+  addWall(6.8, -66, 6.6, 1.5, 6.2);
+
+  addPillar(-5.5, -46, 0.7, 5.4);
+  addPillar(5.5, -46, 0.7, 5.4);
+  addPillar(-5.5, -58, 0.7, 5.4, true);
+  addPillar(5.5, -58, 0.7, 5.4, true);
+  addTorch(-7.5, -52, 2.5, 0xff7b38, 13);
+  addTorch(7.5, -52, 2.5, 0xff7b38, 13);
+
+  makeRelic('relic_3', -6.8, -52);
+  makeChest('chest_corridor', 6.8, -62.5, { gold: 70, potions: 2 }, false);
+
+  // Boss Gate (starts open; seals once player enters boss arena!)
+  addGate('boss_gate', 0, -66, 7.2, 5.8, 1.0, 0x9b6bff, true);
+
+  // =========================================================================
+  // 6. ROOM 5: ARÈNE SCELLÉE DU BOSS (x: -18..18, z: -98..-66)
+  // =========================================================================
+  addFloor(0, -82, 38, 34, matDungeonFloor, 0);
+  addWall(-18.5, -82, 1.6, 34, 7.2);
+  addWall(18.5, -82, 1.6, 34, 7.2);
+  addWall(0, -98.5, 38, 1.6, 7.2);
+
+  // Boss arena central rune circle
+  const sigil = new THREE.Mesh(new THREE.RingGeometry(4.5, 5.1, 32), matBossRune);
+  sigil.rotation.x = -Math.PI / 2;
+  sigil.position.set(0, 0.04, -82);
+  scene.add(sigil);
+  const sigilInner = new THREE.Mesh(new THREE.RingGeometry(1.8, 2.2, 6), matBossRune);
+  sigilInner.rotation.x = -Math.PI / 2;
+  sigilInner.position.set(0, 0.045, -82);
+  scene.add(sigilInner);
+  world.crystals.push({ mesh: sigilInner, baseY: 0.045, phase: 0, spinOnly: true });
+
+  addPillar(-12, -73, 1.0, 6.8, true);
+  addPillar(12, -73, 1.0, 6.8, true);
+  addPillar(-12, -91, 1.0, 6.8, true);
+  addPillar(12, -91, 1.0, 6.8, true);
+  addTorch(-15, -82, 3.0, 0x9b6bff, 18);
+  addTorch(15, -82, 3.0, 0x9b6bff, 18);
+
+  // Portail vers le Village du Soleil (Acte II)
+  const portalG = new THREE.Group();
+  const portalRing = new THREE.Mesh(
+    new THREE.TorusGeometry(2.1, 0.25, 10, 28),
+    new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffaa22, emissiveIntensity: 1.0 })
+  );
+  portalRing.position.y = 2.4;
+  portalG.add(portalRing);
+  const portalDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(1.9, 24),
+    new THREE.MeshBasicMaterial({ color: 0xffe49e, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+  );
+  portalDisc.position.y = 2.4;
+  portalG.add(portalDisc);
+  portalG.position.set(0, 0, -94.2);
+  portalG.visible = false;
+  scene.add(portalG);
+  world.portals = [{ id: 'to_act2', x: 0, z: -94.2, targetAct: 'act2', label: 'Village du Soleil', mesh: portalG, interactRadius: 3.6 }];
+  world.pickups = [];
+
+  // Floating ember / bioluminescent particles
+  const pCount = quality === 'high' ? 160 : quality === 'med' ? 95 : 45;
+  const pPos = new Float32Array(pCount * 3);
+  for (let i = 0; i < pCount; i++) {
+    const px = (Math.random() - 0.5) * 44;
+    const py = 0.6 + Math.random() * 6.5;
+    const pz = 32 - Math.random() * 128;
+    pPos[i * 3] = px;
+    pPos[i * 3 + 1] = py;
+    pPos[i * 3 + 2] = pz;
+    world.emberData.push({ speed: 0.35 + Math.random() * 0.55, phase: Math.random() * 6.28, baseY: py });
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  const pMat = new THREE.PointsMaterial({ color: 0xffb366, size: 0.22, transparent: true, opacity: 0.78 });
+  world.embers = new THREE.Points(pGeo, pMat);
+  scene.add(world.embers);
+
+  world.update = (dt, time) => {
+    // Flickering torches
+    for (const t of world.torches) {
+      const f = 1 + Math.sin(time * 9 + t.phase) * 0.14 + Math.cos(time * 15 + t.phase) * 0.08;
+      if (t.light) t.light.intensity = t.baseIntensity * f;
+      t.flame.scale.set(f, f * 1.15, f);
+    }
+    // Floating crystals
+    for (const c of world.crystals) {
+      if (c.spinOnly) {
+        c.mesh.rotation.z += dt * 0.3;
+      } else {
+        c.mesh.position.y = c.baseY + Math.sin(time * 2.2 + c.phase) * 0.16;
+        c.mesh.rotation.y += dt * 0.9;
+      }
+    }
+    // NPC markers
+    for (const n of world.npcs) {
+      n.marker.position.y = 2.85 + Math.sin(time * 3.1) * 0.14;
+      n.marker.rotation.y += dt * 1.8;
+    }
+    // Relics
+    for (const r of world.relics) {
+      if (!r.collected) {
+        r.crystal.position.y = 1.25 + Math.sin(time * 3 + r.x) * 0.22;
+        r.crystal.rotation.y += dt * 2.1;
+      }
+    }
+    // Altar crystal
+    if (world.altar) {
+      world.altar.crystal.position.y = 1.9 + Math.sin(time * 2.5) * 0.18;
+      world.altar.crystal.rotation.y += dt * 1.2;
+    }
+    // Animate gates smoothly
+    for (const id of Object.keys(world.gates)) {
+      const g = world.gates[id];
+      g.mesh.position.y += (g.targetY - g.mesh.position.y) * Math.min(1, dt * 4.5);
+    }
+    // Animate chests
+    for (const c of world.chests) {
+      if (c.opened && c.lid.rotation.x > -1.35) {
+        c.lid.rotation.x = Math.max(-1.35, c.lid.rotation.x - dt * 3.5);
+      }
+    }
+    // Animate levers
+    for (const l of world.levers) {
+      const target = l.pulled ? 0.52 : -0.45;
+      l.handle.rotation.z += (target - l.handle.rotation.z) * Math.min(1, dt * 6);
+    }
+    // Floating embers
+    if (world.embers) {
+      const arr = world.embers.geometry.attributes.position.array;
+      for (let i = 0; i < world.emberData.length; i++) {
+        const d = world.emberData[i];
+        arr[i * 3 + 1] += dt * d.speed;
+        arr[i * 3] += Math.sin(time + d.phase) * dt * 0.2;
+        if (arr[i * 3 + 1] > 7.5) arr[i * 3 + 1] = 0.5;
+      }
+      world.embers.geometry.attributes.position.needsUpdate = true;
+    }
+  };
+
+  world.setGateOpen = (id, isOpen) => {
+    const g = world.gates[id];
+    if (!g) return;
+    g.open = isOpen;
+    g.col.active = !isOpen;
+    g.targetY = isOpen ? g.openY : g.closedY;
+  };
+
+  return world;
+}
+
+function resolveCircleCollisions(x, z, radius, colliders) {
+  let nx = x, nz = z;
+  for (let i = 0; i < colliders.length; i++) {
+    const c = colliders[i];
+    if (!c.active) continue;
+    const closestX = Math.max(c.minX, Math.min(nx, c.maxX));
+    const closestZ = Math.max(c.minZ, Math.min(nz, c.maxZ));
+    const dx = nx - closestX;
+    const dz = nz - closestZ;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < radius * radius) {
+      const dist = Math.sqrt(d2);
+      if (dist > 0.0001) {
+        const push = radius - dist;
+        nx += (dx / dist) * push;
+        nz += (dz / dist) * push;
+      } else {
+        nx += radius;
+      }
+    }
+  }
+  return { x: nx, z: nz };
+}
+
+
+// --- entities.js ---
+// Stylized low-poly 3D Player, Enemies (melee, ranged, elite) and 2-Phase Boss
+
+function createPlayerMesh(scene) {
+  const g = new THREE.Group();
+
+  const matArmor = new THREE.MeshStandardMaterial({ color: 0x2a6d7a, roughness: 0.45, metalness: 0.35 });
+  const matCloak = new THREE.MeshStandardMaterial({ color: 0x163840, roughness: 0.85, side: THREE.DoubleSide });
+  const matSkin = new THREE.MeshStandardMaterial({ color: 0xe6c3a5, roughness: 0.65 });
+  const matGold = new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.3, metalness: 0.65 });
+  const matBlade = new THREE.MeshStandardMaterial({ color: 0x7afff0, emissive: 0x2ee6d6, emissiveIntensity: 0.65, roughness: 0.2, metalness: 0.5 });
+
+  // Legs
+  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.7, 0.26), matCloak);
+  legL.position.set(-0.18, 0.35, 0);
+  g.add(legL);
+  const legR = legL.clone();
+  legR.position.x = 0.18;
+  g.add(legR);
+
+  // Torso
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.82, 0.42), matArmor);
+  torso.position.y = 1.1;
+  g.add(torso);
+
+  // Pauldrons
+  const pauldronL = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 6), matGold);
+  pauldronL.position.set(-0.44, 1.4, 0);
+  g.add(pauldronL);
+  const pauldronR = pauldronL.clone();
+  pauldronR.position.x = 0.44;
+  g.add(pauldronR);
+
+  // Cloak cape
+  const cape = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.95, 0.08), matCloak);
+  cape.position.set(0, 1.0, -0.26);
+  cape.rotation.x = 0.18;
+  g.add(cape);
+
+  // Head
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), matSkin);
+  head.position.y = 1.78;
+  g.add(head);
+
+  // Hood / crest
+  const crest = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.56), matArmor);
+  crest.position.y = 1.98;
+  g.add(crest);
+
+  // Eyes facing +Z (forward)
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x2ee6d6 });
+  const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.05), eyeMat);
+  eyeL.position.set(-0.1, 1.8, 0.25);
+  g.add(eyeL);
+  const eyeR = eyeL.clone();
+  eyeR.position.x = 0.1;
+  g.add(eyeR);
+
+  // Weapon pivot (right hand)
+  const weaponPivot = new THREE.Group();
+  weaponPivot.position.set(0.46, 1.18, 0.18);
+  const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.08), matGold);
+  hilt.position.z = 0.2;
+  weaponPivot.add(hilt);
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 1.45), matBlade);
+  blade.position.z = 0.95;
+  weaponPivot.add(blade);
+  g.add(weaponPivot);
+
+  // Special AoE ring (hidden unless active)
+  const aoeRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.6, 3.6, 28),
+    new THREE.MeshBasicMaterial({ color: 0x2ee6d6, transparent: true, opacity: 0, side: THREE.DoubleSide })
+  );
+  aoeRing.rotation.x = -Math.PI / 2;
+  aoeRing.position.y = 0.12;
+  g.add(aoeRing);
+
+  scene.add(g);
+  return { group: g, legL, legR, cape, weaponPivot, blade, matArmor, aoeRing };
+}
+
+function spawnEnemies(scene) {
+  const specs = [
+    // Hall d'entrée (rééquilibré)
+    { id: 'e_hall_1', type: 'melee', x: 0, z: -8, hp: 96, atk: 15, xp: 40, gold: 22 },
+    // Salle des leviers
+    { id: 'e_puz_1', type: 'melee', x: -3.5, z: -27, hp: 112, atk: 17, xp: 44, gold: 25 },
+    { id: 'e_puz_2', type: 'ranged', x: 4.5, z: -31, hp: 88, atk: 19, xp: 50, gold: 30 },
+    // Couloir de combat
+    { id: 'e_cor_1', type: 'melee', x: -3.2, z: -45, hp: 128, atk: 19, xp: 48, gold: 28 },
+    { id: 'e_cor_2', type: 'ranged', x: 4.0, z: -51, hp: 102, atk: 21, xp: 54, gold: 32 },
+    { id: 'e_cor_3', type: 'melee', x: -3.0, z: -56, hp: 132, atk: 20, xp: 52, gold: 28 },
+    { id: 'e_cor_elite', type: 'elite', x: 0, z: -61, hp: 235, atk: 28, xp: 95, gold: 65 },
+    // Boss
+    { id: 'boss_malakor', type: 'boss', name: 'Malakor, Gardien des Braises', x: 0, z: -82, hp: 680, atk: 28, xp: 280, gold: 180 },
+  ];
+
+  return specs.map(s => createEnemy(scene, s));
+}
+
+function createEnemy(scene, spec) {
+  const g = new THREE.Group();
+  const isBoss = spec.type === 'boss';
+  const isElite = spec.type === 'elite';
+  const isRanged = spec.type === 'ranged';
+  const scale = isBoss ? 2.25 : isElite ? 1.38 : 1.0;
+
+  const bodyColor = isBoss ? 0x261a2e : isElite ? 0x3b2447 : isRanged ? 0x294452 : 0x452f2f;
+  const glowColor = isBoss ? 0xff5e2b : isElite ? 0xc06bff : isRanged ? 0x38d8ff : 0xff7755;
+
+  const matBody = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.55, metalness: 0.35 });
+  const matGlow = new THREE.MeshStandardMaterial({ color: glowColor, emissive: glowColor, emissiveIntensity: 0.9, roughness: 0.2 });
+
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(0.8 * scale, 1.1 * scale, 0.55 * scale),
+    matBody
+  );
+  body.position.y = 0.85 * scale;
+  g.add(body);
+
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.5 * scale, 0.48 * scale, 0.48 * scale), matBody);
+  head.position.y = 1.62 * scale;
+  g.add(head);
+
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36 * scale, 0.1 * scale, 0.08 * scale), matGlow);
+  visor.position.set(0, 1.65 * scale, 0.24 * scale);
+  g.add(visor);
+
+  if (isBoss) {
+    // Crown horns + floating shoulder shards
+    const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.1, 5), matGlow);
+    hornL.position.set(-0.65, 4.35, 0);
+    hornL.rotation.z = 0.28;
+    g.add(hornL);
+    const hornR = hornL.clone();
+    hornR.position.x = 0.65;
+    hornR.rotation.z = -0.28;
+    g.add(hornR);
+
+    const shardL = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), matGlow);
+    shardL.position.set(-1.55, 2.9, 0);
+    g.add(shardL);
+    const shardR = shardL.clone();
+    shardR.position.x = 1.55;
+    g.add(shardR);
+  }
+
+  // Weapon
+  const wPivot = new THREE.Group();
+  wPivot.position.set(0.55 * scale, 1.1 * scale, 0.18 * scale);
+  const weapon = new THREE.Mesh(
+    isRanged ? new THREE.OctahedronGeometry(0.26 * scale, 0) : new THREE.BoxGeometry(0.16 * scale, 0.16 * scale, (isBoss ? 1.8 : 1.15) * scale),
+    matGlow
+  );
+  weapon.position.z = isRanged ? 0.5 : 0.65 * scale;
+  wPivot.add(weapon);
+  g.add(wPivot);
+
+  // Telegraph ring on ground
+  const telegraph = new THREE.Mesh(
+    new THREE.RingGeometry(0.2, isBoss ? 3.5 : isElite ? 2.2 : 1.6, 24),
+    new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0, side: THREE.DoubleSide })
+  );
+  telegraph.rotation.x = -Math.PI / 2;
+  telegraph.position.y = 0.08;
+  g.add(telegraph);
+
+  g.position.set(spec.x, 0, spec.z);
+  scene.add(g);
+
+  return {
+    ...spec,
+    maxHp: spec.hp,
+    alive: true,
+    homeX: spec.x,
+    homeZ: spec.z,
+    radius: isBoss ? 1.35 : isElite ? 0.85 : 0.65,
+    speed: isBoss ? 3.2 : isElite ? 2.9 : isRanged ? 2.4 : 2.75,
+    state: 'patrol', // patrol | chase | windup | recover
+    timer: Math.random() * 2,
+    attackCooldown: 0.9,
+    windupDur: isBoss ? 0.85 : isRanged ? 0.85 : 0.62,
+    flashTimer: 0,
+    phase: 1,
+    bossActionIdx: 0,
+    vx: 0,
+    vz: 0,
+    mesh: g,
+    matBody,
+    matGlow,
+    wPivot,
+    telegraph,
+  };
+}
+
+
+
+// ===========================================================================
+// ACTE II : EXTENSIBLE SUNNY WORLD REGISTRY (Village du Soleil + 3 Zones)
+// ===========================================================================
+const WORLD_ZONES = {
+  village_sun: { label: 'Village du Soleil', bounds: [-26, 26, -24, 24] },
+  forest:      { label: 'Forêt Dense',       bounds: [-78, -26, -26, 26] },
+  fields:      { label: 'Plaines & Champs',  bounds: [26, 78, -26, 26] },
+  cave_entry:  { label: 'Entrée de la Caverne', bounds: [-20, 20, -48, -24] },
+  cave_dgn:    { label: 'Caverne du Nord',   bounds: [-22, 22, -120, -48] },
+};
+
+function getAct2ZoneLabel(x, z) {
+  for (const k of Object.keys(WORLD_ZONES)) {
+    const b = WORLD_ZONES[k].bounds;
+    if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) return WORLD_ZONES[k].label;
+  }
+  return 'Terres du Soleil';
+}
+
+function buildAct2World(scene, quality = 'med') {
+  const world = {
+    colliders: [],
+    gates: {},
+    torches: [],
+    crystals: [],
+    npcs: [],
+    chests: [],
+    levers: [],
+    relics: [],
+    portals: [],
+    pickups: [],
+    altar: null,
+    embers: null,
+    emberData: [],
+    floorMeshes: [],
+    disposeList: [],
+  };
+
+  // Sunny bright procedural textures
+  const sunGrassTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#4e8a48';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 650; i++) {
+      ctx.fillStyle = Math.random() > 0.45 ? 'rgba(110,168,84,0.45)' : 'rgba(62,112,56,0.45)';
+      ctx.beginPath();
+      ctx.arc(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }, 18, 12);
+
+  const forestTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#2d5836';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 500; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(54,104,58,0.4)' : 'rgba(26,54,32,0.5)';
+      ctx.beginPath();
+      ctx.arc(Math.random() * w, Math.random() * h, 3 + Math.random() * 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }, 10, 10);
+
+  const dirtTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#9c7d52';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 300; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(182,150,104,0.35)' : 'rgba(118,90,56,0.35)';
+      ctx.fillRect(Math.random() * w, Math.random() * h, 6, 6);
+    }
+  }, 4, 4);
+
+  const caveStoneTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#2a2d36';
+    ctx.fillRect(0, 0, w, h);
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        const s = 42 + Math.floor(Math.random() * 18);
+        ctx.fillStyle = `rgb(${s},${s+4},${s+12})`;
+        ctx.fillRect(c * 64 + 2, r * 64 + 2, 60, 60);
+      }
+    }
+  }, 6, 6);
+
+  world.disposeList.push(sunGrassTex, forestTex, dirtTex, caveStoneTex);
+
+  const matSunGrass = new THREE.MeshStandardMaterial({ map: sunGrassTex, roughness: 0.92 });
+  const matForest = new THREE.MeshStandardMaterial({ map: forestTex, roughness: 0.95 });
+  const matDirt = new THREE.MeshStandardMaterial({ map: dirtTex, roughness: 0.9 });
+  const matCaveFloor = new THREE.MeshStandardMaterial({ map: caveStoneTex, roughness: 0.85 });
+  const matCaveWall = new THREE.MeshStandardMaterial({ color: 0x393d47, roughness: 0.9 });
+  const matHouseWall = new THREE.MeshStandardMaterial({ color: 0xe8d9be, roughness: 0.85 });
+  const matRoofRed = new THREE.MeshStandardMaterial({ color: 0xb04835, roughness: 0.82 });
+  const matRoofBlue = new THREE.MeshStandardMaterial({ color: 0x32627a, roughness: 0.82 });
+  const matWood = new THREE.MeshStandardMaterial({ color: 0x6b4426, roughness: 0.9 });
+  const matWheat = new THREE.MeshStandardMaterial({ color: 0xdcb448, roughness: 0.88 });
+  const matLeafDark = new THREE.MeshStandardMaterial({ color: 0x1e4a2b, roughness: 0.9 });
+  const matLeafBright = new THREE.MeshStandardMaterial({ color: 0x3f823b, roughness: 0.9 });
+  const matRock = new THREE.MeshStandardMaterial({ color: 0x6c7075, roughness: 0.9 });
+  const matQuartz = new THREE.MeshStandardMaterial({ color: 0x7ae3ff, emissive: 0x2ba8ff, emissiveIntensity: 0.9, roughness: 0.2 });
+  const matGold = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xb87a00, emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.65 });
+
+  function addFloor(x, z, w, d, mat, y = 0) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, y, z);
+    m.receiveShadow = true;
+    scene.add(m);
+    world.floorMeshes.push(m);
+  }
+  function addWall(x, z, w, d, h = 6.0, mat = matCaveWall) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, h / 2, z);
+    m.receiveShadow = true;
+    scene.add(m);
+    world.colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, active: true });
+  }
+  function addGate(id, x, z, w, h, d, color = 0x7ae3ff, startOpen = true) {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshStandardMaterial({ color: 0x2b3642, emissive: color, emissiveIntensity: 0.55, roughness: 0.4 })
+    );
+    mesh.position.set(x, startOpen ? h + 2.6 : h / 2, z);
+    scene.add(mesh);
+    const col = { id, minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, active: !startOpen };
+    world.colliders.push(col);
+    world.gates[id] = { mesh, col, open: startOpen, closedY: h / 2, openY: h + 2.6, targetY: startOpen ? h + 2.6 : h / 2 };
+  }
+  function addSunHouse(x, z, rotY = 0, roofMat = matRoofRed, isInn = false) {
+    const g = new THREE.Group();
+    const w = isInn ? 8.2 : 5.4, h = isInn ? 4.4 : 3.4, d = isInn ? 5.6 : 4.2;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matHouseWall);
+    body.position.y = h / 2;
+    g.add(body);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(isInn ? 5.8 : 4.2, isInn ? 2.9 : 2.3, 4), roofMat);
+    roof.rotation.y = Math.PI / 4;
+    roof.position.y = h + (isInn ? 1.4 : 1.1);
+    g.add(roof);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.1, 0.2), matWood);
+    door.position.set(0, 1.05, d / 2 + 0.08);
+    g.add(door);
+    const winMat = new THREE.MeshBasicMaterial({ color: isInn ? 0xffe49e : 0xffcf7a });
+    const win1 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.9, 0.16), winMat);
+    win1.position.set(-w * 0.3, h * 0.58, d / 2 + 0.08);
+    g.add(win1);
+    const win2 = win1.clone();
+    win2.position.x = w * 0.3;
+    g.add(win2);
+    if (isInn) {
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.7, 0.18), matGold);
+      sign.position.set(0, 2.85, d / 2 + 0.28);
+      g.add(sign);
+    }
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+    scene.add(g);
+    world.colliders.push({ minX: x - w / 2 - 0.2, maxX: x + w / 2 + 0.2, minZ: z - d / 2 - 0.2, maxZ: z + d / 2 + 0.2, active: true });
+  }
+  function addTree(x, z, scale = 1, bright = true) {
+    const g = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * scale, 0.36 * scale, 2.4 * scale, 6), matWood);
+    trunk.position.y = 1.2 * scale;
+    g.add(trunk);
+    const matL = bright ? matLeafBright : matLeafDark;
+    const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.9 * scale, 3.2 * scale, 7), matL);
+    c1.position.y = 3.3 * scale;
+    g.add(c1);
+    const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.35 * scale, 2.5 * scale, 7), matL);
+    c2.position.y = 4.9 * scale;
+    g.add(c2);
+    g.position.set(x, 0, z);
+    scene.add(g);
+    world.colliders.push({ minX: x - 0.55 * scale, maxX: x + 0.55 * scale, minZ: z - 0.55 * scale, maxZ: z + 0.55 * scale, active: true });
+  }
+  function addRock(x, z, s = 1.1) {
+    const r = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), matRock);
+    r.position.set(x, s * 0.5, z);
+    r.rotation.set(Math.random(), Math.random(), Math.random());
+    scene.add(r);
+    world.colliders.push({ minX: x - s * 0.85, maxX: x + s * 0.85, minZ: z - s * 0.85, maxZ: z + s * 0.85, active: true });
+  }
+  function addTorch(x, z, y = 2.6, color = 0xffa64d, dist = 14) {
+    const g = new THREE.Group();
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, y, 6), matWood);
+    post.position.y = y / 2;
+    g.add(post);
+    const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), new THREE.MeshBasicMaterial({ color }));
+    flame.position.y = y + 0.28;
+    g.add(flame);
+    g.position.set(x, 0, z);
+    scene.add(g);
+    let light = null;
+    if (quality !== 'low' && world.torches.length < 8) {
+      light = new THREE.PointLight(color, 1.5, dist, 1.7);
+      light.position.set(x, y + 0.5, z);
+      scene.add(light);
+    }
+    world.torches.push({ light, flame, baseIntensity: 1.5, phase: Math.random() * 10 });
+  }
+  function makeNPC(id, name, role, x, z, cloakColor, accentColor) {
+    const g = new THREE.Group();
+    const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.56, 1.5, 8), new THREE.MeshStandardMaterial({ color: cloakColor, roughness: 0.7 }));
+    robe.position.y = 0.75;
+    g.add(robe);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 10), new THREE.MeshStandardMaterial({ color: 0xe8c5a8, roughness: 0.6 }));
+    head.position.y = 1.75;
+    g.add(head);
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.55, 7), new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.6 }));
+    hat.position.y = 2.15;
+    g.add(hat);
+    const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color: accentColor }));
+    marker.position.y = 2.85;
+    g.add(marker);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.85, 1.05, 24),
+      new THREE.MeshBasicMaterial({ color: accentColor, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.04;
+    g.add(ring);
+    g.position.set(x, 0, z);
+    scene.add(g);
+    world.npcs.push({ id, name, role, x, z, mesh: g, marker, interactRadius: 3.2 });
+  }
+  function makeChest(id, x, z, reward, isGold = false) {
+    const g = new THREE.Group();
+    const baseMat = isGold ? matGold : matWood;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.65, 0.85), baseMat);
+    base.position.y = 0.325;
+    g.add(base);
+    const lidPivot = new THREE.Group();
+    lidPivot.position.set(0, 0.65, -0.42);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.34, 0.85), baseMat);
+    lid.position.set(0, 0.17, 0.42);
+    lidPivot.add(lid);
+    g.add(lidPivot);
+    const glow = new THREE.Mesh(
+      new THREE.RingGeometry(0.7, 0.92, 20),
+      new THREE.MeshBasicMaterial({ color: isGold ? 0xffd166 : 0x7ae3ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
+    );
+    glow.rotation.x = -Math.PI / 2;
+    glow.position.y = 0.04;
+    g.add(glow);
+    g.position.set(x, 0, z);
+    scene.add(g);
+    world.chests.push({ id, x, z, mesh: g, lid: lidPivot, glow, opened: false, reward, interactRadius: 2.6 });
+  }
+  function makePickup(id, kind, x, z, color, label) {
+    const g = new THREE.Group();
+    const geo = kind === 'shroom'
+      ? new THREE.ConeGeometry(0.42, 0.55, 8)
+      : kind === 'wheat'
+      ? new THREE.BoxGeometry(0.62, 0.72, 0.48)
+      : new THREE.OctahedronGeometry(0.46, 0);
+    const core = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55 }));
+    core.position.y = kind === 'wheat' ? 0.38 : 0.95;
+    g.add(core);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.78, 20),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.05;
+    g.add(ring);
+    g.position.set(x, 0, z);
+    scene.add(g);
+    world.pickups.push({ id, kind, x, z, label, mesh: g, core, collected: false, interactRadius: 2.6 });
+  }
+
+  // --- GROUND: VILLAGE + WEST FOREST + EAST FIELDS + NORTH APPROACH ---
+  addFloor(0, 0, 56, 52, matSunGrass, 0);
+  addFloor(-52, 0, 54, 54, matForest, 0.01);
+  addFloor(52, 0, 54, 54, matSunGrass, 0.01);
+  addFloor(0, -36, 40, 26, matSunGrass, 0);
+
+  // Dirt crossroads
+  addFloor(0, 0, 5.2, 48, matDirt, 0.02);
+  addFloor(0, 0, 128, 5.0, matDirt, 0.02);
+  addFloor(0, -36, 5.6, 26, matDirt, 0.02);
+
+  // Village central sunny fountain
+  const fBase = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.5, 0.75, 12), matRock);
+  fBase.position.set(0, 0.38, 0);
+  scene.add(fBase);
+  const fWater = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.5, 12), new THREE.MeshBasicMaterial({ color: 0x4cc9ff }));
+  fWater.position.set(0, 0.56, 0);
+  scene.add(fWater);
+  world.colliders.push({ minX: -2.4, maxX: 2.4, minZ: -2.4, maxZ: 2.4, active: true });
+
+  // Houses & Auberge du Soleil
+  addSunHouse(-11, -13, 0.15, matRoofRed, true); // Auberge !
+  addSunHouse(14, -12, -0.25, matRoofBlue, false);
+  addSunHouse(-15, 15, 0.4, matRoofBlue, false);
+  addSunHouse(15, 14, -0.45, matRoofRed, false);
+
+  // Return portal to Act I (south of village)
+  const retG = new THREE.Group();
+  const retRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.9, 0.22, 10, 24),
+    new THREE.MeshStandardMaterial({ color: 0x2ee6d6, emissive: 0x16a39a, emissiveIntensity: 0.9 })
+  );
+  retRing.position.y = 2.1;
+  retG.add(retRing);
+  retG.position.set(0, 0, 20.5);
+  scene.add(retG);
+  world.portals.push({ id: 'to_act1', x: 0, z: 20.5, targetAct: 'act1', label: 'Retour Valombre', mesh: retG, interactRadius: 3.4 });
+
+  // 10 NPCs in Village du Soleil
+  makeNPC('innkeeper', 'Aubergiste Marcel', 'Auberge du Soleil', -7.2, -8.5, 0x8a4b2a, 0xffd166);
+  makeNPC('lore1', 'Soren le Meunier', 'Villageois', -5.5, 7.5, 0x4e6645, 0xffe49e);
+  makeNPC('lore2', 'Lina la Tisserande', 'Villageoise', 5.8, 7.2, 0x7c3f58, 0xffe49e);
+  makeNPC('lore3', 'Bram le Charpentier', 'Villageois', -10.5, 12.2, 0x5c4a38, 0xffe49e);
+  makeNPC('lore4', 'Tessa la Boulangère', 'Villageoise', 10.2, 11.8, 0x996b3d, 0xffe49e);
+  makeNPC('lore5', 'Orin le Veilleur', 'Villageois', 6.5, -16.5, 0x3b4d63, 0xffe49e);
+  makeNPC('q_kael', 'Chasseur Kael', 'Quête Forêt', -14, 4, 0x285434, 0x4ce6a6);
+  makeNPC('q_sylvie', 'Herboriste Sylvie', 'Quête Forêt', -14, 12, 0x4c7a48, 0xffd166);
+  makeNPC('q_gaspard', 'Fermier Gaspard', 'Quête Champs', 14, 4, 0x8c6830, 0xffb347);
+  makeNPC('q_mireille', 'Capitaine Mireille', 'Quête Donjon 2', 0, -12, 0x3a4e7a, 0x7ae3ff);
+
+  // Decorative village trees
+  [[-22, 19], [-20, -18], [21, 18], [20, -17], [-6, 18], [6, 18]].forEach(([x, z]) => addTree(x, z, 1.15, true));
+
+  // --- WEST: FORÊT DENSE (x: -78..-26) ---
+  for (let i = 0; i < 28; i++) {
+    const tx = -30 - (i % 7) * 7.2 + ((i * 13) % 5 - 2) * 0.8;
+    const tz = -22 + Math.floor(i / 7) * 14 + ((i * 7) % 5 - 2) * 1.2;
+    if (Math.abs(tz) < 4.5) continue; // keep path clear
+    addTree(tx, tz, 1.25 + (i % 3) * 0.2, false);
+  }
+  addRock(-42, -12, 1.2);
+  addRock(-64, 12, 1.3);
+  makePickup('shroom_1', 'shroom', -44, -14, 0xffcf4d, 'Champignon');
+  makePickup('shroom_2', 'shroom', -60, 14, 0xffcf4d, 'Champignon');
+  makePickup('shroom_3', 'shroom', -68, -9, 0xffcf4d, 'Champignon');
+  makeChest('chest_forest', -70, 0, { gold: 90, potions: 2 }, false);
+
+  // --- EAST: PLAINES & CHAMPS (x: 26..78) ---
+  // Golden wheat fields
+  [
+    [40, -12, 14, 12], [60, -12, 14, 12],
+    [40, 12, 14, 12],  [60, 12, 14, 12],
+  ].forEach(([fx, fz, fw, fd]) => {
+    addFloor(fx, fz, fw, fd, matWheat, 0.08);
+    // low border fence visual
+    const fence = new THREE.Mesh(new THREE.BoxGeometry(fw, 0.35, 0.25), matWood);
+    fence.position.set(fx, 0.18, fz - fd / 2);
+    scene.add(fence);
+  });
+  addSunHouse(70, -14, -1.2, matRoofRed, false); // Barn
+  makeNPC('q_clara', 'Meunière Clara', 'Quête des Champs', 52, -2, 0x9c5a3c, 0xffd166);
+  makePickup('wheat_1', 'wheat', 39, -11, 0xffd166, 'Sac de blé');
+  makePickup('wheat_2', 'wheat', 61, 13, 0xffd166, 'Sac de blé');
+  makePickup('wheat_3', 'wheat', 62, -13, 0xffd166, 'Sac de blé');
+  makeChest('chest_fields', 72, 10, { gold: 100, potions: 2 }, true);
+
+  // --- OUTER PERIMETER (West/East/South) ---
+  addWall(-78, 0, 2, 54, 4.5, matRock);
+  addWall(78, 0, 2, 54, 4.5, matRock);
+  addWall(0, 24, 156, 2, 3.2, matRock);
+  addWall(-49, -24, 58, 2, 4.5, matRock);
+  addWall(49, -24, 58, 2, 4.5, matRock);
+
+  // --- NORTH: ENTRÉE DE LA CAVERNE (z: -48..-24) ---
+  addWall(-18, -36, 2, 24, 6.2, matRock);
+  addWall(18, -36, 2, 24, 6.2, matRock);
+  addWall(-11, -48, 16, 2, 7.2, matCaveWall);
+  addWall(11, -48, 16, 2, 7.2, matCaveWall);
+  addTorch(-4.2, -45.5, 2.5, 0x7ae3ff, 14);
+  addTorch(4.2, -45.5, 2.5, 0x7ae3ff, 14);
+  makeNPC('q_borin', 'Mineur Borin', 'Quête Caverne', -8, -34, 0x5c4033, 0x7ae3ff);
+  makeNPC('q_nadia', 'Érudite Nadia', 'Quête Caverne', 8, -34, 0x3b3366, 0xc08cff);
+
+  // --- 2e DONJON : CAVERNE DU NORD (z: -48..-120) ---
+  // Hall + Tunnel
+  addFloor(0, -68, 30, 42, matCaveFloor, 0);
+  addWall(-15.5, -68, 1.8, 42, 6.8, matCaveWall);
+  addWall(15.5, -68, 1.8, 42, 6.8, matCaveWall);
+  addWall(-9.5, -88, 13.5, 1.8, 6.8, matCaveWall);
+  addWall(9.5, -88, 13.5, 1.8, 6.8, matCaveWall);
+  addTorch(-11, -58, 2.6, 0x7ae3ff, 14);
+  addTorch(11, -58, 2.6, 0x7ae3ff, 14);
+  addTorch(-11, -76, 2.6, 0x7ae3ff, 14);
+  addTorch(11, -76, 2.6, 0x7ae3ff, 14);
+  addRock(-7, -62, 1.25);
+  addRock(7, -72, 1.25);
+  makePickup('quartz_1', 'quartz', -10.5, -64, 0x7ae3ff, 'Cristal');
+  makePickup('quartz_2', 'quartz', 10.5, -68, 0x7ae3ff, 'Cristal');
+  makePickup('quartz_3', 'quartz', -9.5, -82, 0x7ae3ff, 'Cristal');
+  makeChest('chest_cave', 10.5, -82, { gold: 130, potions: 2 }, true);
+
+  // Boss Gate (seals behind player during Vorgath fight)
+  addGate('boss_gate', 0, -88, 6.6, 6.2, 1.2, 0x7ae3ff, true);
+
+  // Vorgath Arena (z: -88..-120)
+  addFloor(0, -104, 42, 34, matCaveFloor, 0);
+  addWall(-21, -104, 1.8, 34, 7.6, matCaveWall);
+  addWall(21, -104, 1.8, 34, 7.6, matCaveWall);
+  addWall(0, -121, 44, 1.8, 7.6, matCaveWall);
+  addTorch(-16, -98, 3.0, 0x7ae3ff, 18);
+  addTorch(16, -98, 3.0, 0x7ae3ff, 18);
+
+  // Giant quartz crystal clusters in boss room
+  [[-15, -94], [15, -94], [-15, -114], [15, -114]].forEach(([cx, cz]) => {
+    const cr = new THREE.Mesh(new THREE.OctahedronGeometry(1.4, 0), matQuartz);
+    cr.position.set(cx, 2.2, cz);
+    scene.add(cr);
+    world.crystals.push({ mesh: cr, baseY: 2.2, phase: Math.random() * 6 });
+  });
+
+  // Floating sunlit pollen / dust particles
+  const pCount = quality === 'high' ? 140 : quality === 'med' ? 85 : 40;
+  const pPos = new Float32Array(pCount * 3);
+  for (let i = 0; i < pCount; i++) {
+    pPos[i * 3] = (Math.random() - 0.5) * 140;
+    pPos[i * 3 + 1] = 0.8 + Math.random() * 7.0;
+    pPos[i * 3 + 2] = 20 - Math.random() * 130;
+    world.emberData.push({ speed: 0.25 + Math.random() * 0.45, phase: Math.random() * 6.28 });
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  world.embers = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xfff0aa, size: 0.22, transparent: true, opacity: 0.7 }));
+  scene.add(world.embers);
+
+  world.update = (dt, time) => {
+    for (const t of world.torches) {
+      const f = 1 + Math.sin(time * 9 + t.phase) * 0.14;
+      if (t.light) t.light.intensity = t.baseIntensity * f;
+      t.flame.scale.set(f, f * 1.15, f);
+    }
+    for (const c of world.crystals) {
+      c.mesh.position.y = c.baseY + Math.sin(time * 2 + c.phase) * 0.2;
+      c.mesh.rotation.y += dt * 0.8;
+    }
+    for (const n of world.npcs) {
+      n.marker.position.y = 2.85 + Math.sin(time * 3.1) * 0.14;
+      n.marker.rotation.y += dt * 1.8;
+    }
+    for (const p of world.pickups) {
+      if (!p.collected) {
+        p.core.rotation.y += dt * 1.8;
+        p.core.position.y = (p.kind === 'wheat' ? 0.38 : 0.95) + Math.sin(time * 2.8 + p.x) * 0.14;
+      }
+    }
+    for (const id of Object.keys(world.gates)) {
+      const g = world.gates[id];
+      g.mesh.position.y += (g.targetY - g.mesh.position.y) * Math.min(1, dt * 4.5);
+    }
+    for (const c of world.chests) {
+      if (c.opened && c.lid.rotation.x > -1.35) {
+        c.lid.rotation.x = Math.max(-1.35, c.lid.rotation.x - dt * 3.5);
+      }
+    }
+    if (world.embers) {
+      const arr = world.embers.geometry.attributes.position.array;
+      for (let i = 0; i < world.emberData.length; i++) {
+        const d = world.emberData[i];
+        arr[i * 3 + 1] += dt * d.speed;
+        arr[i * 3] += Math.sin(time + d.phase) * dt * 0.18;
+        if (arr[i * 3 + 1] > 7.8) arr[i * 3 + 1] = 0.6;
+      }
+      world.embers.geometry.attributes.position.needsUpdate = true;
+    }
+  };
+  world.setGateOpen = (id, isOpen) => {
+    const g = world.gates[id];
+    if (!g) return;
+    g.open = isOpen;
+    g.col.active = !isOpen;
+    g.targetY = isOpen ? g.openY : g.closedY;
+  };
+  return world;
+}
+
+function spawnAct2Enemies(scene) {
+  const specs = [
+    // Forêt Dense (ouest)
+    { id: 'f_1', zone: 'forest', type: 'melee', x: -40, z: -4, hp: 145, atk: 22, xp: 58, gold: 32 },
+    { id: 'f_2', zone: 'forest', type: 'melee', x: -48, z: 8, hp: 155, atk: 24, xp: 62, gold: 34 },
+    { id: 'f_3', zone: 'forest', type: 'ranged', x: -58, z: -6, hp: 130, atk: 25, xp: 68, gold: 38 },
+    { id: 'f_4', zone: 'forest', type: 'elite', x: -66, z: 2, hp: 260, atk: 30, xp: 110, gold: 70 },
+    // Plaines & Champs (est)
+    { id: 'fl_1', zone: 'fields', type: 'melee', x: 42, z: 10, hp: 150, atk: 22, xp: 60, gold: 34 },
+    { id: 'fl_2', zone: 'fields', type: 'melee', x: 56, z: 10, hp: 155, atk: 23, xp: 62, gold: 36 },
+    { id: 'fl_3', zone: 'fields', type: 'ranged', x: 64, z: -8, hp: 135, atk: 25, xp: 70, gold: 40 },
+    // Caverne du Nord (2e donjon)
+    { id: 'c_1', zone: 'cave', type: 'melee', x: -5, z: -56, hp: 185, atk: 26, xp: 78, gold: 44 },
+    { id: 'c_2', zone: 'cave', type: 'ranged', x: 6, z: -64, hp: 160, atk: 28, xp: 84, gold: 48 },
+    { id: 'c_3', zone: 'cave', type: 'melee', x: -6, z: -74, hp: 195, atk: 27, xp: 82, gold: 46 },
+    { id: 'c_4', zone: 'cave', type: 'elite', x: 0, z: -82, hp: 310, atk: 34, xp: 130, gold: 80 },
+    // Boss 2
+    { id: 'boss_vorgath', zone: 'cave', type: 'boss', name: 'Vorgath, Titan de Quartz', x: 0, z: -102, hp: 960, atk: 36, xp: 420, gold: 250 },
+  ];
+  return specs.map(s => createEnemy(scene, s));
+}
+
+
+// --- ui.js ---
+// Minimalist, responsive HUD, modals, floating damage numbers & quest compass
+
+class UIManager {
+  constructor(game) {
+    this.game = game;
+    this.toastTimer = null;
+    this.dmgLayer = document.getElementById('dmg-layer');
+    this.bindStaticButtons();
+  }
+
+  bindStaticButtons() {
+    const on = (id, fn) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      let lastFire = 0;
+      const run = (e) => {
+        const now = Date.now();
+        if (now - lastFire < 250) return;
+        lastFire = now;
+        try { if (e && e.stopPropagation) e.stopPropagation(); } catch (_) {}
+        try { this.game.audio.unlock(); } catch (_) {}
+        fn();
+      };
+      el.addEventListener('click', run);
+      el.addEventListener('touchend', (e) => {
+        try { e.preventDefault(); } catch (_) {}
+        run(e);
+      }, { passive: false });
+    };
+
+    on('btn-new-game', () => this.game.startNewGame());
+    on('btn-continue', () => this.game.continueGame());
+    on('btn-mute', () => this.toggleMute());
+    on('btn-menu', () => this.openMenu('inv'));
+    on('btn-recenter', () => this.game.recenterCamera());
+    on('btn-close-modal', () => this.closeModal());
+    on('btn-close-dlg', () => this.closeDialogue());
+    on('btn-vic-sun', () => { this.hideOverlay('victory-screen'); this.game.enterAct('act2'); });
+    on('btn-vic-continue', () => { this.hideOverlay('victory-screen'); this.game.paused = false; });
+    on('btn-vic-restart', () => { this.hideOverlay('victory-screen'); this.game.startNewGame(); });
+    on('btn-go-retry', () => { this.hideOverlay('gameover-screen'); this.game.continueOrRestart(); });
+    on('btn-go-new', () => { this.hideOverlay('gameover-screen'); this.game.startNewGame(); });
+
+    // Menu tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.game.audio.click();
+        this.openMenu(btn.dataset.tab);
+      });
+    });
+
+    // Quality buttons
+    document.querySelectorAll('.qual-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.game.audio.click();
+        this.game.setQuality(btn.dataset.q);
+        this.renderSettings();
+      });
+    });
+  }
+
+  toggleMute() {
+    const m = this.game.audio.toggleMute();
+    const btn = document.getElementById('btn-mute');
+    if (btn) btn.textContent = m ? '🔇' : '🔊';
+  }
+
+  showOverlay(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('hidden');
+  }
+
+  hideOverlay(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  }
+
+  toast(msg, duration = 2600) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => el.classList.remove('show'), duration);
+  }
+
+  updateHUD(state, quests, boss, interactTarget, compassInfo) {
+    // Bars
+    const setBar = (id, cur, max) => {
+      const el = document.getElementById(id);
+      if (el) el.style.width = `${Math.max(0, Math.min(100, (cur / Math.max(1, max)) * 100))}%`;
+    };
+    setBar('bar-hp', state.hp, state.maxHp);
+    setBar('bar-sta', state.sta, state.maxSta);
+    setBar('bar-mp', state.mp || 0, state.maxMp || 100);
+    setBar('bar-xp', state.xp, state.nextXp);
+
+    const txtHp = document.getElementById('txt-hp');
+    if (txtHp) txtHp.textContent = `${Math.ceil(state.hp)}/${state.maxHp}`;
+    const txtLvl = document.getElementById('txt-lvl');
+    if (txtLvl) txtLvl.textContent = `Niv. ${state.level}`;
+    const txtGold = document.getElementById('txt-gold');
+    if (txtGold) txtGold.textContent = `${state.gold} Or`;
+    const potCount = document.getElementById('pot-count');
+    if (potCount) potCount.textContent = state.potions;
+
+    // Special cooldown overlay
+    const specBtn = document.getElementById('btn-special');
+    if (specBtn) {
+      if (state.specialCd > 0) {
+        specBtn.classList.add('on-cd');
+        specBtn.dataset.cd = state.specialCd.toFixed(1);
+      } else {
+        specBtn.classList.remove('on-cd');
+        specBtn.dataset.cd = '';
+      }
+    }
+
+    // Spell cooldown overlays
+    [['btn-spell-fire', 'fireCd'], ['btn-spell-ice', 'iceCd'], ['btn-spell-heal', 'healCd']].forEach(([id, key]) => {
+      const sb = document.getElementById(id);
+      if (!sb) return;
+      const v = state[key] || 0;
+      if (v > 0) { sb.classList.add('on-cd'); sb.dataset.cd = v.toFixed(1); }
+      else { sb.classList.remove('on-cd'); sb.dataset.cd = ''; }
+    });
+    const regEl = document.getElementById('hud-region');
+    if (regEl) regEl.textContent = this.game.currentAct === 'act2' ? getAct2ZoneLabel(this.game.player.x, this.game.player.z) : (this.game.player.z < 4 ? 'Donjon de Valombre' : 'Village de Valombre');
+
+    // Stat point badge on menu button
+    const menuBtn = document.getElementById('btn-menu');
+    if (menuBtn) {
+      menuBtn.classList.toggle('has-badge', state.statPoints > 0);
+    }
+
+    // Active quest tracker
+    const qEl = document.getElementById('hud-quest-text');
+    if (qEl) {
+      const activeList = Object.values(quests).filter(q => q.status === 'active' || q.status === 'ready');
+      const side = activeList.find(q => q.type === 'side' && q.status === 'ready')
+        || activeList.find(q => q.type === 'side' && q.status === 'active')
+        || activeList[0];
+      if (side) {
+        const prog = side.status === 'ready' ? 'Retourner voir le PNJ !' : (side.goal > 1 ? `(${side.progress}/${side.goal})` : '');
+        qEl.textContent = `${side.title} ${prog}`;
+      } else {
+        qEl.textContent = 'Explorer Valombre';
+      }
+    }
+
+    // Compass
+    if (compassInfo) {
+      const arrow = document.getElementById('compass-arrow');
+      const dist = document.getElementById('compass-dist');
+      if (arrow) arrow.style.transform = `rotate(${compassInfo.angleDeg}deg)`;
+      if (dist) dist.textContent = `${compassInfo.label} · ${Math.round(compassInfo.dist)}m`;
+    }
+
+    // Boss bar
+    const bossHud = document.getElementById('boss-hud');
+    if (bossHud) {
+      if (boss && boss.alive && this.game.bossEngaged) {
+        bossHud.classList.remove('hidden');
+        document.getElementById('boss-name').textContent = boss.phase === 2 ? `${boss.name} (Phase II)` : boss.name;
+        setBar('bar-boss', boss.hp, boss.maxHp);
+      } else {
+        bossHud.classList.add('hidden');
+      }
+    }
+
+    // Contextual interact button
+    const interBtn = document.getElementById('btn-interact');
+    const interLabel = document.getElementById('interact-label');
+    if (interBtn && interLabel) {
+      if (interactTarget) {
+        interBtn.classList.remove('hidden');
+        interLabel.textContent = interactTarget.shortLabel || 'Interagir';
+      } else {
+        interBtn.classList.add('hidden');
+      }
+    }
+  }
+
+  spawnDamageNumber(worldPos, text, color = '#ffffff', camera) {
+    if (!this.dmgLayer || !camera) return;
+    const v = worldPos.clone();
+    v.project(camera);
+    if (v.z > 1) return;
+    const x = (v.x * 0.5 + 0.5) * window.innerWidth;
+    const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
+    const el = document.createElement('div');
+    el.className = 'dmg-num';
+    el.textContent = text;
+    el.style.left = `${x + (Math.random() - 0.5) * 26}px`;
+    el.style.top = `${y - 12}px`;
+    el.style.color = color;
+    this.dmgLayer.appendChild(el);
+    setTimeout(() => el.remove(), 820);
+  }
+
+  openDialogue(speaker, role, text, actions = []) {
+    this.game.paused = true;
+    document.getElementById('dlg-speaker').textContent = speaker;
+    document.getElementById('dlg-role').textContent = role;
+    document.getElementById('dlg-text').textContent = text;
+    const actBox = document.getElementById('dlg-actions');
+    actBox.innerHTML = '';
+    actions.forEach(a => {
+      const b = document.createElement('button');
+      b.className = `ui-btn ${a.primary ? 'primary' : ''} ${a.gold ? 'gold' : ''}`;
+      b.textContent = a.label;
+      b.addEventListener('click', () => {
+        this.game.audio.click();
+        a.onClick();
+      });
+      actBox.appendChild(b);
+    });
+    this.showOverlay('dialogue-modal');
+  }
+
+  closeDialogue() {
+    this.hideOverlay('dialogue-modal');
+    this.game.paused = false;
+  }
+
+  openMenu(tab = 'inv') {
+    this.game.paused = true;
+    this.showOverlay('menu-modal');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    ['inv', 'quests', 'settings'].forEach(t => {
+      const p = document.getElementById(`tab-${t}`);
+      if (p) p.classList.toggle('hidden', t !== tab);
+    });
+    if (tab === 'inv') this.renderInventory();
+    if (tab === 'quests') this.renderQuests();
+    if (tab === 'settings') this.renderSettings();
+  }
+
+  closeModal() {
+    this.hideOverlay('menu-modal');
+    this.game.paused = false;
+  }
+
+  renderInventory() {
+    const s = this.game.state;
+    const statsEl = document.getElementById('inv-stats');
+    const atkTotal = s.baseAtk + (ITEMS[s.weapon]?.atk || 0);
+    const defTotal = s.baseDef + (ITEMS[s.armor]?.def || 0);
+    statsEl.innerHTML = `
+      <div class="stat-row"><span>Niveau</span><strong>${s.level}</strong></div>
+      <div class="stat-row"><span>PV</span><strong>${Math.ceil(s.hp)} / ${s.maxHp}</strong></div>
+      <div class="stat-row"><span>Endurance</span><strong>${Math.ceil(s.sta)} / ${s.maxSta}</strong></div>
+      <div class="stat-row"><span>Attaque</span><strong>${atkTotal}</strong></div>
+      <div class="stat-row"><span>Défense</span><strong>${defTotal}</strong></div>
+      <div class="stat-row"><span>Or</span><strong class="gold-txt">${s.gold}</strong></div>
+    `;
+
+    // Stat upgrade buttons
+    const upEl = document.getElementById('inv-upgrades');
+    if (s.statPoints > 0) {
+      upEl.innerHTML = `<div class="up-title">Points à répartir : <strong>${s.statPoints}</strong></div>
+        <div class="up-grid">
+          <button class="ui-btn small" data-stat="hp">+20 PV</button>
+          <button class="ui-btn small" data-stat="atk">+3 ATK</button>
+          <button class="ui-btn small" data-stat="def">+2 DEF</button>
+          <button class="ui-btn small" data-stat="sta">+15 END</button>
+        </div>`;
+      upEl.querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => {
+          this.game.audio.levelUp();
+          this.game.spendStatPoint(b.dataset.stat);
+          this.renderInventory();
+        });
+      });
+    } else {
+      upEl.innerHTML = '';
+    }
+
+    // Items list
+    const listEl = document.getElementById('inv-items');
+    listEl.innerHTML = '';
+    s.ownedItems.forEach(id => {
+      const it = ITEMS[id];
+      if (!it) return;
+      const equipped = s.weapon === id || s.armor === id;
+      const card = document.createElement('div');
+      card.className = `item-card ${equipped ? 'equipped' : ''} ${it.legendary ? 'legendary' : ''}`;
+      card.innerHTML = `
+        <div>
+          <div class="item-name">${it.name}</div>
+          <div class="item-sub">${it.type === 'weapon' ? `ATK +${it.atk}` : `DEF +${it.def}`} · ${it.desc}</div>
+        </div>
+        <button class="ui-btn small ${equipped ? '' : 'primary'}">${equipped ? 'Équipé' : 'Équiper'}</button>
+      `;
+      if (!equipped) {
+        card.querySelector('button').addEventListener('click', () => {
+          this.game.audio.click();
+          this.game.equipItem(id);
+          this.renderInventory();
+        });
+      }
+      listEl.appendChild(card);
+    });
+
+    // Potion quick use inside inventory
+    const pCard = document.createElement('div');
+    pCard.className = 'item-card';
+    pCard.innerHTML = `
+      <div>
+        <div class="item-name">Potion de soin (×${s.potions})</div>
+        <div class="item-sub">Restaure 60% des PV max.</div>
+      </div>
+      <button class="ui-btn small gold" ${s.potions <= 0 ? 'disabled' : ''}>Boire</button>
+    `;
+    pCard.querySelector('button').addEventListener('click', () => {
+      this.game.usePotion();
+      this.renderInventory();
+    });
+    listEl.appendChild(pCard);
+  }
+
+  renderQuests() {
+    const box = document.getElementById('quest-list');
+    box.innerHTML = '';
+    Object.values(this.game.quests).forEach(q => {
+      const statusLabel = {
+        available: 'Disponible',
+        active: 'En cours',
+        ready: 'À valider !',
+        done: 'Terminée',
+      }[q.status] || q.status;
+      const div = document.createElement('div');
+      div.className = `quest-card ${q.status}`;
+      div.innerHTML = `
+        <div class="q-head">
+          <strong>${q.type === 'main' ? '★ ' : ''}${q.title}</strong>
+          <span class="q-badge ${q.status}">${statusLabel}</span>
+        </div>
+        <div class="q-obj">${q.objectiveText}${q.goal > 1 ? ` (${q.progress}/${q.goal})` : ''}</div>
+        <div class="q-meta">PNJ : ${q.giver} · Récompense : ${q.rewardText}</div>
+      `;
+      box.appendChild(div);
+    });
+  }
+
+  renderSettings() {
+    document.querySelectorAll('.qual-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.q === this.game.quality);
+    });
+    const saveBtn = document.getElementById('btn-manual-save');
+    if (saveBtn && !saveBtn.dataset.bound) {
+      saveBtn.dataset.bound = '1';
+      saveBtn.addEventListener('click', () => {
+        this.game.saveGame();
+        this.toast('Partie sauvegardée !');
+      });
+    }
+    const resetBtn = document.getElementById('btn-reset-save');
+    if (resetBtn && !resetBtn.dataset.bound) {
+      resetBtn.dataset.bound = '1';
+      resetBtn.addEventListener('click', () => {
+        this.closeModal();
+        this.game.startNewGame();
+      });
+    }
+  }
+
+  openShop() {
+    const s = this.game.state;
+    const items = [
+      { id: 'potion', name: 'Potion de soin', sub: 'Restaure 60% PV', cost: POTION_COST },
+      ...['w_cyan', 'w_runic', 'a_moss', 'a_obsidian'].map(id => {
+        const it = ITEMS[id];
+        return { id, name: it.name, sub: `${it.type === 'weapon' ? 'ATK +' + it.atk : 'DEF +' + it.def} — ${it.desc}`, cost: it.cost, owned: s.ownedItems.includes(id) };
+      }),
+    ];
+    const actions = items.map(it => ({
+      label: it.owned ? `${it.name} (Possédé)` : `${it.name} (${it.cost} Or)`,
+      gold: !it.owned && it.id !== 'potion',
+      primary: it.id === 'potion',
+      onClick: () => {
+        if (it.owned) { this.toast('Déjà dans votre inventaire.'); return; }
+        if (s.gold < it.cost) { this.toast("Pas assez d'or !"); return; }
+        s.gold -= it.cost;
+        if (it.id === 'potion') {
+          s.potions++;
+          this.game.audio.potion();
+          this.toast('Potion achetée !');
+        } else {
+          s.ownedItems.push(it.id);
+          this.game.equipItem(it.id);
+          this.game.audio.chest();
+          this.toast(`${it.name} acheté et équipé !`);
+        }
+        this.game.saveGame();
+        this.openShop(); // refresh
+      },
+    }));
+    actions.push({ label: 'Fermer', onClick: () => this.closeDialogue() });
+    this.openDialogue(
+      'Forgeron Torin',
+      'Marchand & Forgeron',
+      `Bienvenue au comptoir, voyageur ! Vous avez ${s.gold} Or. Choisissez votre équipement :`,
+      actions
+    );
+  }
+}
+
+
+// --- game.js ---
+// Main game loop, mobile touch controls, camera, combat AI, 2-phase boss & localStorage save
+
+
+
+
+
+const SAVE_KEY = 'valombre_save_v1';
+
+class Game {
+  constructor() {
+    this.audio = new SoundEngine();
+    this.ui = new UIManager(this);
+    this.quality = 'med';
+    this.paused = true;
+    this.started = false;
+    this.bossEngaged = false;
+    this.bossDefeated = false;
+    this.boss2Defeated = false;
+    this.currentAct = 'act1';
+    this.particles = [];
+
+    this.scene = null;
+    this.camera = null;
+    this.renderer = null;
+    this.world = null;
+    this.playerMesh = null;
+    this.enemies = [];
+    this.projectiles = [];
+    this.hazards = [];
+    this.shockwaves = [];
+
+    this.camYaw = 0; // 0 looks toward -Z (into dungeon!)
+    this.camPitch = 0.56;
+    this.camDist = 9.2;
+    this.shake = 0;
+
+    this.player = { x: 0, z: 24, yaw: Math.PI, radius: 0.52 };
+    this.state = this.defaultState();
+    this.quests = INITIAL_QUESTS();
+
+    // Input state
+    this.moveInput = { x: 0, y: 0 };
+    this.keys = {};
+    this.joyActive = false;
+    this.joyId = null;
+    this.joyCenter = { x: 0, y: 0 };
+    this.camDragId = null;
+    this.camLastX = 0;
+
+    // Combat timers
+    this.attackTimer = 0;
+    this.attackCooldown = 0;
+    this.comboStep = 0;
+    this.comboReset = 0;
+    this.dodgeTimer = 0;
+    this.dodgeDir = { x: 0, z: 0 };
+    this.invulnTimer = 0;
+    this.specialFxTimer = 0;
+    this.walkPhase = 0;
+    this.stepAccum = 0;
+    this.time = 0;
+    this.lastFrame = 0;
+    this.rafId = null;
+    this.currentInteract = null;
+
+    this.initRenderer();
+    this.initControls();
+    this.registerServiceWorker();
+    this.checkExistingSave();
+
+    // Start subtle idle camera loop on title screen
+    this.buildScene();
+    this.lastFrame = performance.now();
+    this.loop(this.lastFrame);
+  }
+
+  defaultState() {
+    return {
+      level: 1,
+      xp: 0,
+      nextXp: 80,
+      hp: 120,
+      maxHp: 120,
+      sta: 100,
+      maxSta: 100,
+      mp: 100,
+      maxMp: 100,
+      fireCd: 0,
+      iceCd: 0,
+      healCd: 0,
+      collectedPickups: [],
+      boss2Defeated: false,
+      act2Unlocked: false,
+      currentAct: 'act1',
+      baseAtk: 14,
+      baseDef: 4,
+      gold: 35,
+      potions: 3,
+      statPoints: 0,
+      weapon: 'w_starter',
+      armor: 'a_starter',
+      ownedItems: ['w_starter', 'a_starter'],
+      specialCd: 0,
+      openedChests: [],
+      pulledLevers: [],
+      collectedRelics: [],
+      altarUsed: false,
+      bossDefeated: false,
+    };
+  }
+
+  getTotalAtk() { return this.state.baseAtk + (ITEMS[this.state.weapon]?.atk || 0); }
+  getTotalDef() { return this.state.baseDef + (ITEMS[this.state.armor]?.def || 0); }
+
+  initRenderer() {
+    const canvas = document.getElementById('game-canvas');
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: this.quality !== 'low', powerPreference: 'high-performance' });
+    this.applyQualityToRenderer();
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+
+    window.addEventListener('resize', () => {
+      if (!this.camera || !this.renderer) return;
+      this.camera.aspect = window.innerWidth / window.innerHeight;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  }
+
+  applyQualityToRenderer() {
+    const dprCap = this.quality === 'high' ? 2 : this.quality === 'med' ? 1.5 : 1.0;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+    this.renderer.shadowMap.enabled = this.quality === 'high';
+    if (this.quality === 'high') this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  }
+
+  setQuality(q) {
+    this.quality = q;
+    this.applyQualityToRenderer();
+    this.ui.toast(`Qualité : ${q === 'high' ? 'Haute' : q === 'med' ? 'Moyenne' : 'Basse'}`);
+  }
+
+  buildScene() {
+    this.scene = new THREE.Scene();
+    const isAct2 = this.currentAct === 'act2';
+    this.scene.background = new THREE.Color(isAct2 ? 0x87c6e8 : 0x0c141c);
+    this.scene.fog = new THREE.FogExp2(isAct2 ? 0x9cd2ed : 0x0c141c, isAct2 ? 0.0085 : 0.022);
+
+    this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 180);
+
+    if (isAct2) {
+      const hemi = new THREE.HemisphereLight(0xfff8dc, 0x3b6e38, 1.0);
+      this.scene.add(hemi);
+      const sun = new THREE.DirectionalLight(0xfff0b8, 1.25);
+      sun.position.set(35, 58, 30);
+      this.scene.add(sun);
+      this.world = buildAct2World(this.scene, this.quality);
+      this.enemies = spawnAct2Enemies(this.scene);
+    } else {
+      const hemi = new THREE.HemisphereLight(0x6fb8c9, 0x1a2621, 0.72);
+      this.scene.add(hemi);
+      const moon = new THREE.DirectionalLight(0xaadfff, 0.95);
+      moon.position.set(18, 32, 24);
+      if (this.quality === 'high') {
+        moon.castShadow = true;
+        moon.shadow.mapSize.width = 1024;
+        moon.shadow.mapSize.height = 1024;
+      }
+      this.scene.add(moon);
+      this.world = buildWorld(this.scene, this.quality);
+      this.enemies = spawnEnemies(this.scene);
+    }
+
+    this.playerMesh = createPlayerMesh(this.scene);
+    this.playerMesh.group.position.set(this.player.x, 0, this.player.z);
+
+    this.heroLight = new THREE.PointLight(isAct2 ? 0xfff5cc : 0x88f5ee, isAct2 ? 0.65 : 1.15, 11, 1.6);
+    this.heroLight.position.set(0, 2.4, 0);
+    this.playerMesh.group.add(this.heroLight);
+
+    this.projectiles = [];
+    this.hazards = [];
+    this.shockwaves = [];
+    this.particles = [];
+  }
+
+  clearScene() {
+    if (!this.scene) return;
+    try {
+      this.scene.traverse(obj => {
+        try { if (obj.geometry) obj.geometry.dispose(); } catch (_) {}
+        try {
+          if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach(m => m && m.dispose && m.dispose());
+            else if (obj.material.dispose) obj.material.dispose();
+          }
+        } catch (_) {}
+      });
+      if (this.world && this.world.disposeList) {
+        this.world.disposeList.forEach(d => { try { d && d.dispose && d.dispose(); } catch (_) {} });
+      }
+    } catch (_) {}
+  }
+
+  checkExistingSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      const btn = document.getElementById('btn-continue');
+      if (btn) btn.classList.toggle('hidden', !raw);
+    } catch (_) {}
+  }
+
+  saveGame() {
+    try {
+      const payload = {
+        state: this.state,
+        quests: this.quests,
+        player: { x: this.player.x, z: this.player.z },
+        bossDefeated: this.bossDefeated,
+        boss2Defeated: this.boss2Defeated,
+        currentAct: this.currentAct,
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+      this.checkExistingSave();
+    } catch (_) {}
+  }
+
+  loadGame() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (!data.state) return false;
+      this.state = { ...this.defaultState(), ...data.state };
+      this.quests = data.quests || INITIAL_QUESTS();
+      this.bossDefeated = !!data.bossDefeated;
+      this.boss2Defeated = !!data.boss2Defeated;
+      this.currentAct = data.currentAct || 'act1';
+      this.player.x = data.player?.x ?? 0;
+      this.player.z = data.player?.z ?? 24;
+      this.player.yaw = Math.PI;
+      this.syncWorldFromState();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  syncWorldFromState() {
+    // Restore chests
+    for (const c of this.world.chests) {
+      if (this.state.openedChests.includes(c.id)) {
+        c.opened = true;
+        c.lid.rotation.x = -1.35;
+        if (c.glow) c.glow.visible = false;
+      }
+    }
+    // Restore levers & gates
+    for (const l of this.world.levers) {
+      if (this.state.pulledLevers.includes(l.id)) {
+        l.pulled = true;
+        l.orb.material.color.setHex(0x2ee6d6);
+        l.orb.material.emissive.setHex(0x16a39a);
+      }
+    }
+    const pulledA = this.world.levers.find(l => l.id === 'lever_a')?.pulled;
+    const pulledB = this.world.levers.find(l => l.id === 'lever_b')?.pulled;
+    const pulledC = this.world.levers.find(l => l.id === 'lever_c')?.pulled;
+    if (pulledA && pulledB) this.world.setGateOpen('rune_gate', true);
+    if (pulledC) this.world.setGateOpen('secret_gate', true);
+
+    // Restore relics
+    for (const r of this.world.relics) {
+      if (this.state.collectedRelics.includes(r.id)) {
+        r.collected = true;
+        r.mesh.visible = false;
+      }
+    }
+    // Restore altar
+    if (this.state.altarUsed && this.world.altar) {
+      this.world.altar.used = true;
+      this.world.altar.crystal.material.color.setHex(0x2ee6d6);
+    }
+    // Restore pickups (Act II)
+    if (this.world.pickups) {
+      for (const p of this.world.pickups) {
+        if ((this.state.collectedPickups || []).includes(p.id)) {
+          p.collected = true; p.mesh.visible = false;
+        }
+      }
+    }
+    // Restore boss state
+    if (this.currentAct === 'act1' && this.bossDefeated) {
+      const boss = this.enemies.find(e => e.type === 'boss');
+      if (boss) { boss.alive = false; boss.mesh.visible = false; }
+      this.world.setGateOpen('boss_gate', true);
+      if (this.world.portals?.[0]) this.world.portals[0].mesh.visible = true;
+    }
+    if (this.currentAct === 'act2' && this.boss2Defeated) {
+      const boss2 = this.enemies.find(e => e.type === 'boss');
+      if (boss2) { boss2.alive = false; boss2.mesh.visible = false; }
+      this.world.setGateOpen('boss_gate', true);
+    }
+    this.playerMesh.group.position.set(this.player.x, 0, this.player.z);
+  }
+
+  startNewGame() {
+    try { this.audio.unlock(); this.audio.click(); } catch (_) {}
+    this.clearScene();
+    this.state = this.defaultState();
+    this.quests = INITIAL_QUESTS();
+    this.player = { x: 0, z: 24, yaw: Math.PI, radius: 0.52 };
+    this.bossEngaged = false;
+    this.bossDefeated = false;
+    this.boss2Defeated = false;
+    this.currentAct = 'act1';
+    this.camYaw = 0;
+    this.buildScene();
+    this.ui.hideOverlay('title-screen');
+    this.ui.showOverlay('hud');
+    this.started = true;
+    this.paused = false;
+    this.saveGame();
+    this.ui.toast('Parlez à Sage Élaria ou entrez dans le donjon !', 3200);
+  }
+
+  continueGame() {
+    try { this.audio.unlock(); this.audio.click(); } catch (_) {}
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        this.currentAct = d.currentAct || 'act1';
+      }
+    } catch (_) {}
+    this.clearScene();
+    this.buildScene();
+    this.loadGame();
+    this.ui.hideOverlay('title-screen');
+    this.ui.showOverlay('hud');
+    this.started = true;
+    this.paused = false;
+    this.ui.toast('Partie restaurée !');
+  }
+
+  continueOrRestart() {
+    this.state.hp = this.state.maxHp;
+    this.state.sta = this.state.maxSta;
+    this.player.x = 0;
+    this.player.z = 22;
+    this.player.yaw = Math.PI;
+    this.bossEngaged = false;
+    this.world.setGateOpen('boss_gate', true);
+    // Reset boss HP if still alive
+    const boss = this.enemies.find(e => e.type === 'boss');
+    if (boss && !this.bossDefeated) {
+      boss.hp = boss.maxHp;
+      boss.phase = 1;
+      boss.mesh.position.set(0, 0, -82);
+    }
+    this.paused = false;
+    this.ui.toast('Vous vous réveillez au village.');
+  }
+
+  recenterCamera() {
+    this.camYaw = this.player.yaw + Math.PI;
+    this.audio.click();
+  }
+
+  initControls() {
+    // Virtual Joystick (left half)
+    const joyZone = document.getElementById('joy-zone');
+    const joyBase = document.getElementById('joy-base');
+    const joyKnob = document.getElementById('joy-knob');
+
+    const updateJoy = (cx, cy) => {
+      const dx = cx - this.joyCenter.x;
+      const dy = cy - this.joyCenter.y;
+      const maxR = 46;
+      const dist = Math.hypot(dx, dy);
+      const clamped = Math.min(dist, maxR);
+      const ang = Math.atan2(dy, dx);
+      const kx = Math.cos(ang) * clamped;
+      const ky = Math.sin(ang) * clamped;
+      joyKnob.style.transform = `translate(${kx}px, ${ky}px)`;
+      this.moveInput.x = kx / maxR;
+      this.moveInput.y = ky / maxR;
+    };
+
+    joyZone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      this.audio.unlock();
+      if (this.joyActive) return;
+      const t = e.changedTouches[0];
+      this.joyActive = true;
+      this.joyId = t.identifier;
+      const rect = joyBase.getBoundingClientRect();
+      this.joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      updateJoy(t.clientX, t.clientY);
+    }, { passive: false });
+
+    joyZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === this.joyId) updateJoy(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+
+    const endJoy = (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === this.joyId) {
+          this.joyActive = false;
+          this.joyId = null;
+          joyKnob.style.transform = 'translate(0px, 0px)';
+          this.moveInput.x = 0;
+          this.moveInput.y = 0;
+        }
+      }
+    };
+    joyZone.addEventListener('touchend', endJoy);
+    joyZone.addEventListener('touchcancel', endJoy);
+
+    // Camera drag on right half of canvas
+    const canvas = document.getElementById('game-canvas');
+    canvas.addEventListener('touchstart', (e) => {
+      this.audio.unlock();
+      for (const t of e.changedTouches) {
+        if (t.clientX > window.innerWidth * 0.42 && this.camDragId === null) {
+          this.camDragId = t.identifier;
+          this.camLastX = t.clientX;
+        }
+      }
+    }, { passive: true });
+    canvas.addEventListener('touchmove', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === this.camDragId) {
+          const dx = t.clientX - this.camLastX;
+          this.camLastX = t.clientX;
+          this.camYaw -= dx * 0.0068;
+        }
+      }
+    }, { passive: true });
+    const endCam = (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === this.camDragId) this.camDragId = null;
+      }
+    };
+    canvas.addEventListener('touchend', endCam);
+    canvas.addEventListener('touchcancel', endCam);
+
+    // Mouse drag camera on desktop
+    let mouseDown = false, lastMX = 0;
+    canvas.addEventListener('mousedown', (e) => { mouseDown = true; lastMX = e.clientX; this.audio.unlock(); });
+    window.addEventListener('mouseup', () => mouseDown = false);
+    window.addEventListener('mousemove', (e) => {
+      if (!mouseDown || this.paused) return;
+      this.camYaw -= (e.clientX - lastMX) * 0.0055;
+      lastMX = e.clientX;
+    });
+
+    // Touch action buttons
+    const bindBtn = (id, fn) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); this.audio.unlock(); fn(); }, { passive: false });
+      el.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); this.audio.unlock(); fn(); });
+    };
+    bindBtn('btn-attack', () => this.doAttack());
+    bindBtn('btn-dodge', () => this.doDodge());
+    bindBtn('btn-special', () => this.doSpecial());
+    bindBtn('btn-potion', () => this.usePotion());
+    bindBtn('btn-interact', () => this.doInteract());
+    bindBtn('btn-spell-fire', () => this.castSpell('fire'));
+    bindBtn('btn-spell-ice', () => this.castSpell('ice'));
+    bindBtn('btn-spell-heal', () => this.castSpell('heal'));
+
+    // Keyboard fallback
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      this.keys[k] = true;
+      if (this.paused) return;
+      if (k === ' ' || k === 'j') { e.preventDefault(); this.doAttack(); }
+      if (k === 'shift' || k === 'k') this.doDodge();
+      if (k === 'f' || k === 'q') this.doSpecial();
+      if (k === 'e') this.doInteract();
+      if (k === 'r' || k === 'h') this.usePotion();
+      if (k === '1') this.castSpell('fire');
+      if (k === '2') this.castSpell('ice');
+      if (k === '3') this.castSpell('heal');
+      if (k === 'i' || k === 'tab') { e.preventDefault(); this.ui.openMenu('inv'); }
+    });
+    window.addEventListener('keyup', (e) => { this.keys[e.key.toLowerCase()] = false; });
+  }
+
+  enterAct(targetAct) {
+    this.currentAct = targetAct;
+    this.state.currentAct = targetAct;
+    if (targetAct === 'act2') this.state.act2Unlocked = true;
+    this.bossEngaged = false;
+    this.player.x = 0;
+    this.player.z = targetAct === 'act2' ? 14 : 22;
+    this.player.yaw = Math.PI;
+    this.camYaw = 0;
+    this.clearScene();
+    this.buildScene();
+    this.syncWorldFromState();
+    this.paused = false;
+    this.saveGame();
+    this.audio.levelUp();
+    this.ui.toast(
+      targetAct === 'act2'
+        ? "Bienvenue au Village du Soleil ! L'auberge est au nord-ouest."
+        : "De retour à Valombre !",
+      3600
+    );
+  }
+
+  spawnParticles(x, y, z, color = 0xff7b38, count = 18, speed = 5.5) {
+    const geo = new THREE.OctahedronGeometry(0.16, 0);
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 }));
+      m.position.set(x, y, z);
+      const a = Math.random() * Math.PI * 2;
+      const sp = (0.4 + Math.random() * 0.8) * speed;
+      this.scene.add(m);
+      this.particles.push({
+        mesh: m,
+        vx: Math.cos(a) * sp,
+        vy: 1.5 + Math.random() * 4.2,
+        vz: Math.sin(a) * sp,
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8,
+      });
+    }
+  }
+
+  castSpell(type) {
+    if (this.paused) return;
+    if (type === 'fire') {
+      if (this.state.fireCd > 0 || this.state.mp < 20) return;
+      this.state.mp -= 20;
+      this.state.fireCd = 2.8;
+      this.audio.spellFire();
+      const vx = Math.sin(this.player.yaw) * 14.5;
+      const vz = Math.cos(this.player.yaw) * 14.5;
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff6a2b }));
+      mesh.position.set(this.player.x, 1.35, this.player.z);
+      this.scene.add(mesh);
+      this.projectiles.push({ mesh, x: this.player.x, z: this.player.z, vx, vz, dmg: Math.round(this.getTotalAtk() * 1.9), life: 2.0, friendly: true, color: 0xff6a2b });
+      this.spawnParticles(this.player.x, 1.3, this.player.z, 0xff9638, 12, 3.8);
+    } else if (type === 'ice') {
+      if (this.state.iceCd > 0 || this.state.mp < 25) return;
+      this.state.mp -= 25;
+      this.state.iceCd = 4.2;
+      this.audio.spellIce();
+      this.shake = 0.2;
+      this.spawnParticles(this.player.x, 1.0, this.player.z, 0x7ae3ff, 26, 6.5);
+      const dmg = Math.round(this.getTotalAtk() * 1.65);
+      for (const e of this.enemies) {
+        if (!e.alive) continue;
+        const d = Math.hypot(e.mesh.position.x - this.player.x, e.mesh.position.z - this.player.z);
+        if (d <= 6.2 + e.radius) {
+          this.damageEnemy(e, dmg, true);
+          e.attackCooldown = Math.max(e.attackCooldown, 2.2); // slow/freeze feel
+        }
+      }
+    } else if (type === 'heal') {
+      if (this.state.healCd > 0 || this.state.mp < 30 || this.state.hp >= this.state.maxHp) return;
+      this.state.mp -= 30;
+      this.state.healCd = 6.5;
+      const heal = Math.round(this.state.maxHp * 0.42);
+      this.state.hp = Math.min(this.state.maxHp, this.state.hp + heal);
+      this.audio.spellHeal();
+      this.spawnParticles(this.player.x, 0.8, this.player.z, 0x4fff9b, 22, 3.2);
+      this.ui.spawnDamageNumber(new THREE.Vector3(this.player.x, 2.3, this.player.z), `+${heal}`, '#4fff9b', this.camera);
+      this.ui.toast(`Onde de soin : +${heal} PV`);
+    }
+  }
+
+  doAttack() {
+    if (this.paused || this.attackCooldown > 0 || this.dodgeTimer > 0) return;
+    this.attackTimer = 0.24;
+    this.attackCooldown = 0.30;
+    this.comboStep = this.comboReset > 0 ? (this.comboStep + 1) % 3 : 0;
+    this.comboReset = 0.9;
+    this.audio.swordSwing(this.comboStep);
+
+    const dmgMult = this.comboStep === 2 ? 1.45 : this.comboStep === 1 ? 1.15 : 1.0;
+    const baseDmg = this.getTotalAtk() * dmgMult;
+    const reach = 3.25;
+    let hitAny = false;
+
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      const dx = e.mesh.position.x - this.player.x;
+      const dz = e.mesh.position.z - this.player.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist <= reach + e.radius) {
+        const angTo = Math.atan2(dx, dz);
+        const diff = Math.abs(Math.atan2(Math.sin(angTo - this.player.yaw), Math.cos(angTo - this.player.yaw)));
+        if (diff < 1.35 || dist < 1.6) {
+          this.damageEnemy(e, Math.round(baseDmg), this.comboStep === 2);
+          hitAny = true;
+        }
+      }
+    }
+    if (hitAny) this.shake = this.comboStep === 2 ? 0.24 : 0.12;
+  }
+
+  doDodge() {
+    if (this.paused || this.dodgeTimer > 0 || this.state.sta < 22) return;
+    this.state.sta -= 22;
+    this.dodgeTimer = 0.26;
+    this.invulnTimer = 0.36;
+    this.audio.dodge();
+    const { x, z } = this.getMoveVector();
+    if (Math.hypot(x, z) > 0.1) {
+      this.dodgeDir = { x, z };
+    } else {
+      this.dodgeDir = { x: Math.sin(this.player.yaw), z: Math.cos(this.player.yaw) };
+    }
+  }
+
+  doSpecial() {
+    if (this.paused || this.state.specialCd > 0 || this.state.sta < 28) return;
+    this.state.sta -= 28;
+    this.state.specialCd = 5.5;
+    this.specialFxTimer = 0.42;
+    this.audio.special();
+    this.shake = 0.28;
+
+    const dmg = Math.round(this.getTotalAtk() * 2.1);
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      const dist = Math.hypot(e.mesh.position.x - this.player.x, e.mesh.position.z - this.player.z);
+      if (dist <= 4.3 + e.radius) {
+        this.damageEnemy(e, dmg, true);
+      }
+    }
+  }
+
+  usePotion() {
+    if (this.state.potions <= 0 || this.state.hp >= this.state.maxHp) return;
+    this.state.potions--;
+    const heal = Math.round(this.state.maxHp * 0.6);
+    this.state.hp = Math.min(this.state.maxHp, this.state.hp + heal);
+    this.audio.potion();
+    this.ui.spawnDamageNumber(new THREE.Vector3(this.player.x, 2.2, this.player.z), `+${heal}`, '#4fff9b', this.camera);
+    this.ui.toast(`+${heal} PV`);
+  }
+
+  damageEnemy(e, amount, heavy = false) {
+    e.hp -= amount;
+    e.flashTimer = 0.14;
+    this.audio.hit(heavy);
+    this.ui.spawnDamageNumber(new THREE.Vector3(e.mesh.position.x, e.type === 'boss' ? 4.4 : 2.2, e.mesh.position.z), `${amount}`, heavy ? '#ffd166' : '#ffffff', this.camera);
+
+    // Knockback
+    if (e.type !== 'boss') {
+      const dx = e.mesh.position.x - this.player.x;
+      const dz = e.mesh.position.z - this.player.z;
+      const d = Math.hypot(dx, dz) || 1;
+      e.vx += (dx / d) * (heavy ? 7.5 : 4.2);
+      e.vz += (dz / d) * (heavy ? 7.5 : 4.2);
+    }
+
+    // Boss Phase 2 transition at 50% HP
+    if (e.type === 'boss' && e.phase === 1 && e.hp > 0 && e.hp <= e.maxHp * 0.5) {
+      e.phase = 2;
+      e.speed = 4.4;
+      e.windupDur = 0.62;
+      e.matGlow.color.setHex(0xc83bff);
+      e.matGlow.emissive.setHex(0x9b2bff);
+      this.audio.bossPhase2();
+      this.shake = 0.45;
+      this.ui.toast("PHASE II — Malakor libère la fureur des braises !", 3200);
+    }
+
+    if (e.hp <= 0) {
+      e.alive = false;
+      e.mesh.visible = false;
+      this.gainXP(e.xp);
+      this.state.gold += e.gold;
+      this.ui.toast(`+${e.xp} XP · +${e.gold} Or`);
+
+      if (e.type !== 'boss') {
+        const bump = (id, npcName) => {
+          const q = this.quests[id];
+          if (q && q.status === 'active') {
+            q.progress = Math.min(q.goal, q.progress + 1);
+            if (q.progress >= q.goal) {
+              q.status = 'ready';
+              this.ui.toast(`Quête "${q.title}" prête chez ${npcName} !`, 3400);
+            }
+          }
+        };
+        if (this.currentAct === 'act1') bump('hunt_shadows', 'Mara');
+        else if (e.zone === 'forest') bump('forest_wolves', 'Kael');
+        else if (e.zone === 'fields') bump('fields_scarecrows', 'Gaspard');
+        else if (e.zone === 'cave') bump('cave_guardians', 'Nadia');
+      } else {
+        this.onBossDefeated();
+      }
+      this.saveGame();
+    }
+  }
+
+  onBossDefeated() {
+    this.bossEngaged = false;
+    this.world.setGateOpen('boss_gate', true);
+    if (this.currentAct === 'act2') {
+      this.boss2Defeated = true;
+      this.state.boss2Defeated = true;
+      if (this.quests.cave_main) { this.quests.cave_main.progress = 1; this.quests.cave_main.status = 'ready'; }
+      if (!this.state.ownedItems.includes('w_quartz')) {
+        this.state.ownedItems.push('w_quartz');
+        this.equipItem('w_quartz');
+      }
+      this.audio.levelUp();
+      this.saveGame();
+      this.ui.toast("Vorgath vaincu ! Lame du Titan de Quartz obtenue ! Retourne voir Mireille.", 4500);
+      return;
+    }
+    this.bossDefeated = true;
+    this.state.bossDefeated = true;
+    this.state.act2Unlocked = true;
+    this.quests.main_boss.progress = 1;
+    this.quests.main_boss.status = 'done';
+    if (this.world.portals?.[0]) this.world.portals[0].mesh.visible = true;
+    if (!this.state.ownedItems.includes('w_ember')) {
+      this.state.ownedItems.push('w_ember');
+      this.equipItem('w_ember');
+    }
+    this.audio.levelUp();
+    this.saveGame();
+    setTimeout(() => {
+      this.paused = true;
+      this.ui.showOverlay('victory-screen');
+    }, 800);
+  }
+
+  damagePlayer(raw) {
+    if (this.invulnTimer > 0 || this.paused) return;
+    const dmg = Math.max(2, Math.round(raw - this.getTotalDef() * 0.55));
+    this.state.hp = Math.max(0, this.state.hp - dmg);
+    this.invulnTimer = 0.45;
+    this.shake = 0.25;
+    this.audio.playerHurt();
+    this.ui.spawnDamageNumber(new THREE.Vector3(this.player.x, 2.2, this.player.z), `-${dmg}`, '#ff5a5a', this.camera);
+
+    if (this.state.hp <= 0) {
+      this.paused = true;
+      this.ui.showOverlay('gameover-screen');
+    }
+  }
+
+  gainXP(amount) {
+    this.state.xp += amount;
+    while (this.state.xp >= this.state.nextXp) {
+      this.state.xp -= this.state.nextXp;
+      this.state.level++;
+      this.state.nextXp = Math.round(this.state.nextXp * 1.45);
+      this.state.maxHp += 15;
+      this.state.hp = this.state.maxHp;
+      this.state.sta = this.state.maxSta;
+      this.state.baseAtk += 2;
+      this.state.statPoints += 2;
+      this.audio.levelUp();
+      this.ui.toast(`Niveau ${this.state.level} ! (+2 points de stat)`, 3000);
+    }
+  }
+
+  spendStatPoint(stat) {
+    if (this.state.statPoints <= 0) return;
+    this.state.statPoints--;
+    if (stat === 'hp') { this.state.maxHp += 20; this.state.hp += 20; }
+    if (stat === 'atk') this.state.baseAtk += 3;
+    if (stat === 'def') this.state.baseDef += 2;
+    if (stat === 'sta') { this.state.maxSta += 15; this.state.sta += 15; }
+    this.saveGame();
+  }
+
+  equipItem(id) {
+    const it = ITEMS[id];
+    if (!it) return;
+    if (it.type === 'weapon') {
+      this.state.weapon = id;
+      const color = it.legendary ? 0xff9638 : id === 'w_runic' ? 0x9b6bff : 0x2ee6d6;
+      this.playerMesh.blade.material.color.setHex(color);
+      this.playerMesh.blade.material.emissive.setHex(color);
+    } else {
+      this.state.armor = id;
+    }
+    this.saveGame();
+  }
+
+  findNearestInteractable() {
+    const px = this.player.x, pz = this.player.z;
+    let best = null, bestD = 99;
+
+    for (const n of this.world.npcs) {
+      const d = Math.hypot(n.x - px, n.z - pz);
+      if (d < n.interactRadius && d < bestD) { best = { kind: 'npc', obj: n, shortLabel: 'Parler' }; bestD = d; }
+    }
+    for (const c of this.world.chests) {
+      if (c.opened) continue;
+      const d = Math.hypot(c.x - px, c.z - pz);
+      if (d < c.interactRadius && d < bestD) { best = { kind: 'chest', obj: c, shortLabel: 'Coffre' }; bestD = d; }
+    }
+    for (const l of this.world.levers) {
+      if (l.pulled) continue;
+      const d = Math.hypot(l.x - px, l.z - pz);
+      if (d < l.interactRadius && d < bestD) { best = { kind: 'lever', obj: l, shortLabel: 'Levier' }; bestD = d; }
+    }
+    for (const r of this.world.relics) {
+      if (r.collected) continue;
+      const d = Math.hypot(r.x - px, r.z - pz);
+      if (d < r.interactRadius && d < bestD) { best = { kind: 'relic', obj: r, shortLabel: 'Relique' }; bestD = d; }
+    }
+    if (this.world.altar && !this.world.altar.used) {
+      const d = Math.hypot(this.world.altar.x - px, this.world.altar.z - pz);
+      if (d < this.world.altar.interactRadius && d < bestD) { best = { kind: 'altar', obj: this.world.altar, shortLabel: 'Autel' }; bestD = d; }
+    }
+    if (this.world.pickups) {
+      for (const p of this.world.pickups) {
+        if (p.collected) continue;
+        const d = Math.hypot(p.x - px, p.z - pz);
+        if (d < p.interactRadius && d < bestD) { best = { kind: 'pickup', obj: p, shortLabel: p.label }; bestD = d; }
+      }
+    }
+    if (this.world.portals) {
+      for (const pt of this.world.portals) {
+        if (!pt.mesh.visible) continue;
+        const d = Math.hypot(pt.x - px, pt.z - pz);
+        if (d < pt.interactRadius && d < bestD) { best = { kind: 'portal', obj: pt, shortLabel: pt.label }; bestD = d; }
+      }
+    }
+    return best;
+  }
+
+  doInteract() {
+    if (this.paused) return;
+    const t = this.currentInteract;
+    if (!t) return;
+
+    if (t.kind === 'chest') {
+      const c = t.obj;
+      c.opened = true;
+      if (c.glow) c.glow.visible = false;
+      if (!this.state.openedChests.includes(c.id)) this.state.openedChests.push(c.id);
+      this.audio.chest();
+      const parts = [];
+      if (c.reward.gold) { this.state.gold += c.reward.gold; parts.push(`+${c.reward.gold} Or`); }
+      if (c.reward.potions) { this.state.potions += c.reward.potions; parts.push(`+${c.reward.potions} Potion(s)`); }
+      if (c.reward.item && !this.state.ownedItems.includes(c.reward.item)) {
+        this.state.ownedItems.push(c.reward.item);
+        this.equipItem(c.reward.item);
+        parts.push(`${ITEMS[c.reward.item].name} !`);
+      }
+      this.ui.toast(`Coffre ouvert : ${parts.join(', ')}`, 3200);
+      this.saveGame();
+    } else if (t.kind === 'lever') {
+      const l = t.obj;
+      l.pulled = true;
+      l.orb.material.color.setHex(0x2ee6d6);
+      l.orb.material.emissive.setHex(0x16a39a);
+      if (!this.state.pulledLevers.includes(l.id)) this.state.pulledLevers.push(l.id);
+      this.audio.lever();
+      const pA = this.world.levers.find(x => x.id === 'lever_a').pulled;
+      const pB = this.world.levers.find(x => x.id === 'lever_b').pulled;
+      if (l.id === 'lever_c') {
+        this.world.setGateOpen('secret_gate', true);
+        this.ui.toast('Un passage secret s’ouvre à l’est !', 3200);
+      } else if (pA && pB) {
+        this.world.setGateOpen('rune_gate', true);
+        this.ui.toast('La grande porte runique est déverrouillée !', 3200);
+      } else {
+        this.ui.toast(`${l.label} activé !`);
+      }
+      this.saveGame();
+    } else if (t.kind === 'relic') {
+      const r = t.obj;
+      r.collected = true;
+      r.mesh.visible = false;
+      if (!this.state.collectedRelics.includes(r.id)) this.state.collectedRelics.push(r.id);
+      this.audio.chest();
+      const q = this.quests.collect_relics;
+      if (q) {
+        if (q.status === 'available') q.status = 'active';
+        q.progress = Math.min(q.goal, this.state.collectedRelics.length);
+        if (q.progress >= q.goal) {
+          q.status = 'ready';
+          this.ui.toast("Toutes les reliques trouvées ! Retournez voir Sage Élaria.", 3400);
+        } else {
+          this.ui.toast(`Relique d'Éther (${q.progress}/${q.goal})`);
+        }
+      }
+      this.saveGame();
+    } else if (t.kind === 'altar') {
+      this.ui.openDialogue(
+        "Autel de l'Aube",
+        'Sanctuaire Ancien',
+        "Une énergie double pulse dans le cristal. Quelle voie choisissez-vous ?",
+        [
+          {
+            label: 'Purifier (+35 PV max & 100 Or)',
+            primary: true,
+            onClick: () => {
+              this.world.altar.used = true;
+              this.world.altar.crystal.material.color.setHex(0x2ee6d6);
+              this.state.altarUsed = true;
+              this.state.maxHp += 35;
+              this.state.hp = this.state.maxHp;
+              this.state.gold += 100;
+              this.quests.altar_choice.choice = 'purify';
+              this.quests.altar_choice.progress = 1;
+              this.quests.altar_choice.status = 'ready';
+              this.audio.levelUp();
+              this.saveGame();
+              this.ui.closeDialogue();
+              this.ui.toast('Autel purifié ! Retournez voir Mara.');
+            },
+          },
+          {
+            label: 'Absorber (+10 ATK & +6 END)',
+            gold: true,
+            onClick: () => {
+              this.world.altar.used = true;
+              this.world.altar.crystal.material.color.setHex(0x9b6bff);
+              this.state.altarUsed = true;
+              this.state.baseAtk += 10;
+              this.state.maxSta += 6;
+              this.state.sta = this.state.maxSta;
+              this.quests.altar_choice.choice = 'absorb';
+              this.quests.altar_choice.progress = 1;
+              this.quests.altar_choice.status = 'ready';
+              this.audio.bossPhase2();
+              this.saveGame();
+              this.ui.closeDialogue();
+              this.ui.toast('Pouvoir absorbé ! Retournez voir Mara.');
+            },
+          },
+          { label: 'Plus tard', onClick: () => this.ui.closeDialogue() },
+        ]
+      );
+    } else if (t.kind === 'pickup') {
+      const p = t.obj;
+      p.collected = true;
+      p.mesh.visible = false;
+      this.state.collectedPickups = this.state.collectedPickups || [];
+      if (!this.state.collectedPickups.includes(p.id)) this.state.collectedPickups.push(p.id);
+      this.audio.chest();
+      const map = { shroom: ['forest_shrooms', 'Sylvie'], wheat: ['fields_wheat', 'Clara'], quartz: ['cave_quartz', 'Borin'] };
+      const [qid, npcName] = map[p.kind] || [];
+      if (qid && this.quests[qid]) {
+        const q = this.quests[qid];
+        if (q.status === 'available') q.status = 'active';
+        q.progress = Math.min(q.goal, q.progress + 1);
+        if (q.progress >= q.goal) {
+          q.status = 'ready';
+          this.ui.toast(`Quête "${q.title}" prête chez ${npcName} !`, 3400);
+        } else {
+          this.ui.toast(`${p.label} récolté (${q.progress}/${q.goal})`);
+        }
+      }
+      this.saveGame();
+    } else if (t.kind === 'portal') {
+      this.enterAct(t.obj.targetAct);
+    } else if (t.kind === 'npc') {
+      this.talkToNPC(t.obj);
+    }
+  }
+
+  talkToNPC(npc) {
+    this.audio.npc();
+    if (npc.id === 'innkeeper') {
+      this.ui.openDialogue(
+        'Aubergiste Marcel',
+        'Auberge du Soleil',
+        "Bienvenue à l'Auberge du Soleil ! Un bon lit chaud vous rendra tous vos PV, votre endurance et votre mana.",
+        [
+          {
+            label: 'Dormir & se régénérer (15 Or)',
+            gold: true,
+            onClick: () => {
+              if (this.state.gold < 15) { this.ui.toast("Pas assez d'or (15 Or)."); return; }
+              this.state.gold -= 15;
+              this.state.hp = this.state.maxHp;
+              this.state.sta = this.state.maxSta;
+              this.state.mp = this.state.maxMp;
+              this.audio.sleep();
+              this.saveGame();
+              this.ui.closeDialogue();
+              this.spawnParticles(this.player.x, 1.0, this.player.z, 0xffe49e, 22, 3.0);
+              this.ui.toast("Vous vous réveillez en pleine forme !");
+            },
+          },
+          { label: 'Plus tard', onClick: () => this.ui.closeDialogue() },
+        ]
+      );
+      return;
+    }
+    const loreMap = {
+      lore1: ['Soren le Meunier', "Autrefois, les champs de l'est nourrissaient toute la vallée avant l'arrivée des épouvantails maudits."],
+      lore2: ['Lina la Tisserande', "On dit que Malakor gardait le portail vers la lumière depuis des siècles."],
+      lore3: ['Bram le Charpentier', "La Forêt Dense à l'ouest abrite d'anciens loups de mousse et des champignons qui brillent au soleil."],
+      lore4: ['Tessa la Boulangère', "Le pain d'ici a meilleur goût quand on vient de sortir du donjon, pas vrai ?"],
+      lore5: ['Orin le Veilleur', "Au fond de la Caverne du Nord dort Vorgath, un titan forgé de quartz pur."],
+    };
+    if (loreMap[npc.id]) {
+      const [nm, txt] = loreMap[npc.id];
+      this.ui.openDialogue(nm, 'Villageois', txt, [{ label: 'Merci', primary: true, onClick: () => this.ui.closeDialogue() }]);
+      return;
+    }
+    const qNpcMap = {
+      q_kael:    { id: 'forest_wolves', name: 'Chasseur Kael', role: 'Quête Forêt', xp: 160, gold: 110, pot: 2, intro: "Des loups de mousse rôdent dans la Forêt Dense à l'ouest. Élimine 4 créatures pour sécuriser le sentier !", done: "Merci ! La forêt respire enfin." },
+      q_sylvie:  { id: 'forest_shrooms', name: 'Herboriste Sylvie', role: 'Quête Forêt', xp: 150, gold: 95, pot: 2, intro: "J'ai besoin de 3 champignons solaires qui poussent dans la Forêt Dense à l'ouest.", done: "Splendides ! Mes potions vont être encore plus efficaces." },
+      q_gaspard: { id: 'fields_scarecrows', name: 'Fermier Gaspard', role: 'Quête Champs', xp: 160, gold: 120, pot: 0, intro: "Des créatures sèment la zizanie dans nos champs à l'est ! Repousse 3 ennemis là-bas.", done: "La récolte est sauvée !" },
+      q_clara:   { id: 'fields_wheat', name: 'Meunière Clara', role: 'Quête des Champs', xp: 150, gold: 110, pot: 1, intro: "Trois sacs de blé ont été perdus dans les champs alentour. Peux-tu les retrouver ?", done: "Tu me sauves la mise, aventurier !" },
+      q_mireille:{ id: 'cave_main', name: 'Capitaine Mireille', role: 'Quête Donjon 2', xp: 420, gold: 250, pot: 3, intro: "La Caverne du Nord s'éveille. Pars vers le nord, traverse la galerie et terrasse Vorgath, Titan de Quartz !", done: "Incroyable ! Tu as libéré les Terres du Soleil !" },
+      q_borin:   { id: 'cave_quartz', name: 'Mineur Borin', role: 'Quête Caverne', xp: 190, gold: 140, pot: 0, intro: "Les filons de la caverne regorgent de cristaux. Rapporte-m'en 3 !", done: "De la belle ouvrage, tiens ta récompense !" },
+      q_nadia:   { id: 'cave_guardians', name: 'Érudite Nadia', role: 'Quête Caverne', xp: 210, gold: 150, pot: 2, intro: "Les gardiens de pierre bloquent mes recherches. Élimine 4 ennemis dans la caverne.", done: "Enfin, je peux étudier ces runes en paix !" },
+    };
+    if (qNpcMap[npc.id]) {
+      const cfg = qNpcMap[npc.id];
+      const q = this.quests[cfg.id];
+      if (q.status === 'ready') {
+        q.status = 'done';
+        this.gainXP(cfg.xp);
+        this.state.gold += cfg.gold;
+        this.state.potions += cfg.pot;
+        this.audio.levelUp();
+        this.saveGame();
+        this.ui.openDialogue(cfg.name, cfg.role, cfg.done + ` (+${cfg.xp} XP, +${cfg.gold} Or${cfg.pot ? ', +' + cfg.pot + ' Potion(s)' : ''})`, [{ label: 'Merci !', primary: true, onClick: () => this.ui.closeDialogue() }]);
+      } else if (q.status === 'available') {
+        this.ui.openDialogue(cfg.name, cfg.role, cfg.intro, [
+          { label: 'Accepter la quête', primary: true, onClick: () => { q.status = 'active'; this.saveGame(); this.ui.closeDialogue(); this.ui.toast(`Quête acceptée : ${q.title}`); } },
+          { label: 'Plus tard', onClick: () => this.ui.closeDialogue() },
+        ]);
+      } else {
+        this.ui.openDialogue(cfg.name, cfg.role, q.status === 'done' ? cfg.done : `${q.objectiveText} (${q.progress}/${q.goal})`, [{ label: 'Compris', primary: true, onClick: () => this.ui.closeDialogue() }]);
+      }
+      return;
+    }
+    if (npc.id === 'blacksmith') {
+      this.ui.openShop();
+    } else if (npc.id === 'sage') {
+      const q = this.quests.collect_relics;
+      if (q.status === 'ready') {
+        q.status = 'done';
+        this.gainXP(130);
+        this.state.gold += 90;
+        if (!this.state.ownedItems.includes('a_moss')) {
+          this.state.ownedItems.push('a_moss');
+          this.equipItem('a_moss');
+        }
+        this.audio.levelUp();
+        this.saveGame();
+        this.ui.openDialogue('Sage Élaria', 'Gardienne du Sanctuaire', "Ces reliques brillent d'une lumière oubliée ! Prenez cette Armure de Mousse Runique, 90 Or et ma bénédiction.", [
+          { label: 'Merci !', primary: true, onClick: () => this.ui.closeDialogue() },
+        ]);
+      } else if (q.status === 'available') {
+        this.ui.openDialogue(
+          'Sage Élaria',
+          'Gardienne du Sanctuaire',
+          "Malakor retient Valombre dans l'ombre. Activez les deux leviers de la salle centrale pour briser la porte runique. Si vous retrouvez aussi les 3 reliques d'éther cachées, je vous offrirai une armure ancienne.",
+          [
+            {
+              label: 'Accepter la quête des reliques',
+              primary: true,
+              onClick: () => {
+                q.status = 'active';
+                this.saveGame();
+                this.ui.closeDialogue();
+                this.ui.toast('Quête acceptée : Les 3 Reliques d’Éther');
+              },
+            },
+            { label: 'À bientôt', onClick: () => this.ui.closeDialogue() },
+          ]
+        );
+      } else {
+        this.ui.openDialogue('Sage Élaria', 'Gardienne du Sanctuaire',
+          this.bossDefeated
+            ? "La lumière d'éther est revenue sur Valombre. Merci, héros !"
+            : "Avancez vers le nord. Deux leviers ouvrent la porte runique ; un troisième cache une salle au trésor.",
+          [{ label: 'Compris', primary: true, onClick: () => this.ui.closeDialogue() }]
+        );
+      }
+    } else if (npc.id === 'villager') {
+      const q1 = this.quests.hunt_shadows;
+      const q2 = this.quests.altar_choice;
+      if (q1.status === 'ready') {
+        q1.status = 'done';
+        this.gainXP(90);
+        this.state.gold += 60;
+        this.state.potions += 2;
+        this.audio.levelUp();
+        this.saveGame();
+        this.ui.openDialogue('Mara la Cueilleuse', 'Villageoise', "Vous avez repoussé ces ombres ! Voici 60 Or et 2 potions de soin pour votre route.", [
+          { label: 'Merci !', primary: true, onClick: () => this.ui.closeDialogue() },
+        ]);
+      } else if (q2.status === 'ready') {
+        q2.status = 'done';
+        this.gainXP(80);
+        this.audio.levelUp();
+        this.saveGame();
+        this.ui.openDialogue('Mara la Cueilleuse', 'Villageoise',
+          q2.choice === 'purify'
+            ? "L'air semble déjà plus pur depuis le village... Vous avez fait le bon choix."
+            : "Une aura sombre émane de vous... J'espère que vous saurez maîtriser cette puissance.",
+          [{ label: 'Continuer', primary: true, onClick: () => this.ui.closeDialogue() }]
+        );
+      } else {
+        const actions = [];
+        if (q1.status === 'available') {
+          actions.push({
+            label: 'Chasse aux Ombres (3 ennemis)',
+            primary: true,
+            onClick: () => { q1.status = 'active'; this.saveGame(); this.ui.closeDialogue(); this.ui.toast('Quête acceptée : Chasse aux Ombres'); },
+          });
+        }
+        if (q2.status === 'available') {
+          actions.push({
+            label: "L'Autel de l'Aube (Choix)",
+            gold: true,
+            onClick: () => { q2.status = 'active'; this.saveGame(); this.ui.closeDialogue(); this.ui.toast("Quête acceptée : L'Autel de l'Aube"); },
+          });
+        }
+        actions.push({ label: 'Fermer', onClick: () => this.ui.closeDialogue() });
+        this.ui.openDialogue('Mara la Cueilleuse', 'Villageoise', "Les créatures du donjon s'agitent et l'ancien autel attend une main brave. Voulez-vous m'aider ?", actions);
+      }
+    }
+  }
+
+  getMoveVector() {
+    let ix = this.moveInput.x;
+    let iy = this.moveInput.y;
+    if (this.keys['w'] || this.keys['arrowup']) iy -= 1;
+    if (this.keys['s'] || this.keys['arrowdown']) iy += 1;
+    if (this.keys['a'] || this.keys['arrowleft']) ix -= 1;
+    if (this.keys['d'] || this.keys['arrowright']) ix += 1;
+    const len = Math.hypot(ix, iy);
+    if (len > 1) { ix /= len; iy /= len; }
+    // Convert relative to camera yaw
+    const sinY = Math.sin(this.camYaw), cosY = Math.cos(this.camYaw);
+    return { x: ix * cosY + iy * sinY, z: -ix * sinY + iy * cosY };
+  }
+
+  spawnProjectile(x, z, vx, vz, dmg, color = 0x38d8ff, life = 3.2) {
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 8, 8),
+      new THREE.MeshBasicMaterial({ color })
+    );
+    mesh.position.set(x, 1.3, z);
+    this.scene.add(mesh);
+    this.projectiles.push({ mesh, x, z, vx, vz, dmg, life });
+  }
+
+  spawnHazard(x, z, radius, dmg, delay = 1.05) {
+    const ring = new THREE.Mesh(
+      new THREE.CircleGeometry(radius, 24),
+      new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(x, 0.08, z);
+    this.scene.add(ring);
+    this.hazards.push({ mesh: ring, x, z, radius, dmg, timer: delay, maxDelay: delay });
+  }
+
+  spawnShockwave(x, z, dmg) {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.8, 1.35, 32),
+      new THREE.MeshBasicMaterial({ color: 0xff7b38, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(x, 0.14, z);
+    this.scene.add(ring);
+    this.shockwaves.push({ mesh: ring, x, z, r: 1.0, maxR: 11.5, speed: 9.5, dmg, hitPlayer: false });
+  }
+
+  updateEnemies(dt) {
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      const pos = e.mesh.position;
+
+      // Hit flash
+      if (e.flashTimer > 0) {
+        e.flashTimer -= dt;
+        e.matBody.emissive.setHex(e.flashTimer > 0 ? 0xffffff : 0x000000);
+        e.matBody.emissiveIntensity = e.flashTimer > 0 ? 0.65 : 0;
+      }
+
+      // Knockback decay
+      if (Math.abs(e.vx) > 0.05 || Math.abs(e.vz) > 0.05) {
+        const res = resolveCircleCollisions(pos.x + e.vx * dt, pos.z + e.vz * dt, e.radius, this.world.colliders);
+        pos.x = res.x; pos.z = res.z;
+        e.vx *= Math.pow(0.05, dt);
+        e.vz *= Math.pow(0.05, dt);
+      }
+
+      const dx = this.player.x - pos.x;
+      const dz = this.player.z - pos.z;
+      const dist = Math.hypot(dx, dz);
+
+      const aggroRange = e.type === 'boss' ? 18 : 11.5;
+      const attackRange = e.type === 'ranged' ? 8.5 : e.type === 'boss' ? 4.3 : e.type === 'elite' ? 2.6 : 2.15;
+
+      // Boss activation when player enters sealed arena
+      const bossLine = this.currentAct === 'act2' ? -91.0 : -69.5;
+      const bossDead = this.currentAct === 'act2' ? this.boss2Defeated : this.bossDefeated;
+      if (e.type === 'boss' && !this.bossEngaged && !bossDead && this.player.z < bossLine) {
+        this.bossEngaged = true;
+        this.world.setGateOpen('boss_gate', false);
+        this.audio.bossAlert();
+        this.ui.toast("Malakor scelle l'arène !", 3000);
+      }
+
+      if (e.attackCooldown > 0) e.attackCooldown -= dt;
+
+      if (e.state === 'windup') {
+        e.timer -= dt;
+        const pct = 1 - Math.max(0, e.timer / e.windupDur);
+        e.telegraph.material.opacity = 0.25 + pct * 0.6;
+        e.telegraph.scale.setScalar(0.75 + pct * 0.45);
+        e.wPivot.rotation.x = -pct * 1.1;
+        if (e.timer <= 0) {
+          e.telegraph.material.opacity = 0;
+          e.wPivot.rotation.x = 0.7;
+          if (e.type === 'boss') {
+            this.executeBossAttack(e, dx, dz, dist);
+          } else if (e.type === 'ranged') {
+            const d = dist || 1;
+            this.spawnProjectile(pos.x, pos.z, (dx / d) * 10.5, (dz / d) * 10.5, e.atk, 0x38d8ff);
+            e.attackCooldown = 1.85;
+          } else {
+            if (dist <= attackRange + 1.0) this.damagePlayer(e.atk);
+            e.attackCooldown = 1.25;
+          }
+          e.state = 'recover';
+          e.timer = 0.35;
+        }
+      } else if (e.state === 'recover') {
+        e.timer -= dt;
+        e.wPivot.rotation.x *= 0.85;
+        if (e.timer <= 0) e.state = 'chase';
+      } else if (dist < aggroRange && (e.type !== 'boss' || this.bossEngaged)) {
+        e.mesh.rotation.y = Math.atan2(dx, dz);
+        if (dist <= attackRange && e.attackCooldown <= 0) {
+          e.state = 'windup';
+          e.timer = e.windupDur;
+        } else if (dist > (e.type === 'ranged' ? 5.2 : attackRange * 0.85)) {
+          const mx = (dx / (dist || 1)) * e.speed * dt;
+          const mz = (dz / (dist || 1)) * e.speed * dt;
+          const res = resolveCircleCollisions(pos.x + mx, pos.z + mz, e.radius, this.world.colliders);
+          pos.x = res.x; pos.z = res.z;
+        }
+      } else {
+        // Gentle idle patrol around home
+        e.timer -= dt;
+        if (e.timer <= 0) {
+          e.timer = 2 + Math.random() * 2;
+          const ang = Math.random() * Math.PI * 2;
+          e.vx = Math.cos(ang) * 0.8;
+          e.vz = Math.sin(ang) * 0.8;
+        }
+        const hd = Math.hypot(pos.x - e.homeX, pos.z - e.homeZ);
+        if (hd > 3.5) {
+          pos.x += (e.homeX - pos.x) * dt * 0.8;
+          pos.z += (e.homeZ - pos.z) * dt * 0.8;
+        }
+      }
+    }
+  }
+
+  executeBossAttack(e, dx, dz, dist) {
+    const pos = e.mesh.position;
+    const act = e.bossActionIdx++;
+    if (e.phase === 1) {
+      if (act % 2 === 0) {
+        // Heavy melee cleave
+        if (dist <= 5.2) this.damagePlayer(e.atk + 4);
+        this.shake = 0.28;
+        e.attackCooldown = 1.4;
+      } else {
+        // Shockwave ring
+        this.spawnShockwave(pos.x, pos.z, e.atk);
+        e.attackCooldown = 1.8;
+      }
+    } else {
+      // Phase 2: radial projectiles + ground danger zones + shockwave
+      if (act % 3 === 0) {
+        const baseAng = Math.atan2(dx, dz);
+        [-0.38, 0, 0.38].forEach(off => {
+          this.spawnProjectile(pos.x, pos.z, Math.sin(baseAng + off) * 11.5, Math.cos(baseAng + off) * 11.5, e.atk + 2, 0xc83bff, 3.0);
+        });
+        e.attackCooldown = 1.15;
+      } else if (act % 3 === 1) {
+        this.spawnHazard(this.player.x, this.player.z, 2.9, e.atk + 6, 1.0);
+        this.spawnHazard(this.player.x + (Math.random() - 0.5) * 6, this.player.z + (Math.random() - 0.5) * 6, 2.5, e.atk + 4, 1.15);
+        e.attackCooldown = 1.25;
+      } else {
+        this.spawnShockwave(pos.x, pos.z, e.atk + 4);
+        if (dist <= 5.2) this.damagePlayer(e.atk + 6);
+        e.attackCooldown = 1.35;
+      }
+    }
+  }
+
+  updateProjectilesAndHazards(dt) {
+    // Projectiles
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.z += p.vz * dt;
+      p.mesh.position.set(p.x, 1.3, p.z);
+      if (p.friendly) {
+        for (const e of this.enemies) {
+          if (!e.alive) continue;
+          const de = Math.hypot(p.x - e.mesh.position.x, p.z - e.mesh.position.z);
+          if (de < e.radius + 0.65) {
+            this.damageEnemy(e, p.dmg, true);
+            this.spawnParticles(p.x, 1.3, p.z, p.color || 0xff6a2b, 16, 5.2);
+            p.life = 0;
+            break;
+          }
+        }
+      } else {
+        const d = Math.hypot(p.x - this.player.x, p.z - this.player.z);
+        if (d < 0.85) {
+          this.damagePlayer(p.dmg);
+          p.life = 0;
+        }
+      }
+      if (p.life <= 0) {
+        this.scene.remove(p.mesh);
+        this.projectiles.splice(i, 1);
+      }
+    }
+    // Ground danger zones
+    for (let i = this.hazards.length - 1; i >= 0; i--) {
+      const h = this.hazards[i];
+      h.timer -= dt;
+      const pct = 1 - Math.max(0, h.timer / h.maxDelay);
+      h.mesh.material.opacity = 0.2 + pct * 0.65;
+      if (h.timer <= 0) {
+        const d = Math.hypot(h.x - this.player.x, h.z - this.player.z);
+        if (d <= h.radius) this.damagePlayer(h.dmg);
+        this.shake = 0.2;
+        this.scene.remove(h.mesh);
+        this.hazards.splice(i, 1);
+      }
+    }
+    // Expanding shockwaves
+    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+      const sw = this.shockwaves[i];
+      sw.r += sw.speed * dt;
+      sw.mesh.scale.setScalar(sw.r);
+      sw.mesh.material.opacity = Math.max(0, 1 - sw.r / sw.maxR);
+      const d = Math.hypot(sw.x - this.player.x, sw.z - this.player.z);
+      if (!sw.hitPlayer && Math.abs(d - sw.r) < 0.85) {
+        sw.hitPlayer = true;
+        this.damagePlayer(sw.dmg);
+      }
+      if (sw.r >= sw.maxR) {
+        this.scene.remove(sw.mesh);
+        this.shockwaves.splice(i, 1);
+      }
+    }
+  }
+
+  updatePlayer(dt) {
+    if (this.attackCooldown > 0) this.attackCooldown -= dt;
+    if (this.attackTimer > 0) this.attackTimer -= dt;
+    if (this.comboReset > 0) this.comboReset -= dt;
+    if (this.invulnTimer > 0) this.invulnTimer -= dt;
+    if (this.state.specialCd > 0) this.state.specialCd = Math.max(0, this.state.specialCd - dt);
+    this.state.sta = Math.min(this.state.maxSta, this.state.sta + dt * 22);
+    this.state.mp = Math.min(this.state.maxMp || 100, (this.state.mp || 0) + dt * 7.5);
+    if (this.state.fireCd > 0) this.state.fireCd = Math.max(0, this.state.fireCd - dt);
+    if (this.state.iceCd > 0) this.state.iceCd = Math.max(0, this.state.iceCd - dt);
+    if (this.state.healCd > 0) this.state.healCd = Math.max(0, this.state.healCd - dt);
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const pt = this.particles[i];
+      pt.life -= dt;
+      pt.mesh.position.x += pt.vx * dt;
+      pt.mesh.position.y += pt.vy * dt;
+      pt.mesh.position.z += pt.vz * dt;
+      pt.vy -= 6.5 * dt;
+      pt.mesh.material.opacity = Math.max(0, pt.life / pt.maxLife);
+      if (pt.life <= 0) { this.scene.remove(pt.mesh); this.particles.splice(i, 1); }
+    }
+
+    let speed = 6.2;
+    let mx = 0, mz = 0;
+
+    if (this.dodgeTimer > 0) {
+      this.dodgeTimer -= dt;
+      mx = this.dodgeDir.x * 13.5 * dt;
+      mz = this.dodgeDir.z * 13.5 * dt;
+      this.player.yaw = Math.atan2(this.dodgeDir.x, this.dodgeDir.z);
+    } else {
+      const mv = this.getMoveVector();
+      const mag = Math.hypot(mv.x, mv.z);
+      if (mag > 0.08) {
+        mx = mv.x * speed * dt;
+        mz = mv.z * speed * dt;
+        const targetYaw = Math.atan2(mv.x, mv.z);
+        let diff = Math.atan2(Math.sin(targetYaw - this.player.yaw), Math.cos(targetYaw - this.player.yaw));
+        this.player.yaw += diff * Math.min(1, dt * 12);
+        this.walkPhase += dt * 11;
+        this.stepAccum += dt;
+        if (this.stepAccum > 0.36) {
+          this.stepAccum = 0;
+          this.audio.footstep(this.player.z < 4);
+        }
+      } else {
+        this.walkPhase = 0;
+      }
+    }
+
+    const res = resolveCircleCollisions(this.player.x + mx, this.player.z + mz, this.player.radius, this.world.colliders);
+    this.player.x = res.x;
+    this.player.z = res.z;
+
+    const pm = this.playerMesh;
+    pm.group.position.set(this.player.x, this.dodgeTimer > 0 ? 0.25 : 0, this.player.z);
+    pm.group.rotation.y = this.player.yaw;
+
+    // Walk legs
+    const swing = Math.sin(this.walkPhase) * 0.45;
+    pm.legL.rotation.x = swing;
+    pm.legR.rotation.x = -swing;
+    pm.cape.rotation.x = 0.18 + Math.abs(swing) * 0.3;
+
+    // Sword swing animation
+    if (this.attackTimer > 0) {
+      const p = 1 - this.attackTimer / 0.24;
+      const dir = this.comboStep === 1 ? -1 : 1;
+      pm.weaponPivot.rotation.y = dir * (-1.3 + p * 2.6);
+      pm.weaponPivot.rotation.x = 0.2;
+    } else {
+      pm.weaponPivot.rotation.y *= 0.8;
+      pm.weaponPivot.rotation.x *= 0.8;
+    }
+
+    // Special AoE ring pulse
+    if (this.specialFxTimer > 0) {
+      this.specialFxTimer -= dt;
+      const p = 1 - this.specialFxTimer / 0.42;
+      pm.aoeRing.material.opacity = (1 - p) * 0.85;
+      pm.aoeRing.scale.setScalar(0.5 + p * 0.85);
+    } else {
+      pm.aoeRing.material.opacity = 0;
+    }
+
+    this.currentInteract = this.findNearestInteractable();
+  }
+
+  updateCamera(dt) {
+    if (!this.started) {
+      const a = this.time * 0.16;
+      this.camera.position.set(Math.sin(a) * 18, 9.5, 19 + Math.cos(a) * 18);
+      this.camera.lookAt(0, 1.5, 14);
+      return;
+    }
+    const dist = this.camDist;
+    const height = 5.8;
+    const targetX = this.player.x + Math.sin(this.camYaw) * dist;
+    const targetZ = this.player.z + Math.cos(this.camYaw) * dist;
+    const shakeX = this.shake > 0 ? (Math.random() - 0.5) * this.shake : 0;
+    const shakeY = this.shake > 0 ? (Math.random() - 0.5) * this.shake : 0;
+    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 1.4);
+
+    this.camera.position.x += (targetX - this.camera.position.x) * Math.min(1, dt * 8) + shakeX;
+    this.camera.position.y += (height - this.camera.position.y) * Math.min(1, dt * 8) + shakeY;
+    this.camera.position.z += (targetZ - this.camera.position.z) * Math.min(1, dt * 8);
+    this.camera.lookAt(this.player.x, 1.4, this.player.z);
+  }
+
+  computeCompass() {
+    const tgt = getActiveQuestTarget(this.quests, this.world.relics, this.currentAct, this.world.pickups || []);
+    const dx = tgt.x - this.player.x;
+    const dz = tgt.z - this.player.z;
+    const dist = Math.hypot(dx, dz);
+    const worldAngle = Math.atan2(dx, -dz); // 0 = north (-Z)
+    const rel = worldAngle + this.camYaw;
+    return { angleDeg: (rel * 180) / Math.PI, dist, label: tgt.label };
+  }
+
+  loop(now) {
+    this.rafId = requestAnimationFrame((t) => this.loop(t));
+    const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
+    this.lastFrame = now;
+    this.time += dt;
+
+    if (this.world) this.world.update(dt, this.time);
+
+    if (this.started && !this.paused) {
+      this.updatePlayer(dt);
+      this.updateEnemies(dt);
+      this.updateProjectilesAndHazards(dt);
+      const boss = this.enemies.find(e => e.type === 'boss');
+      this.ui.updateHUD(this.state, this.quests, boss, this.currentInteract, this.computeCompass());
+    }
+
+    this.updateCamera(dt);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  registerServiceWorker() {}
+}
+
+function bootValombre() {
+  if (window.__VALOMBRE__) return;
+  try {
+    window.__VALOMBRE__ = new Game();
+  } catch (err) {
+    console.error('Valombre init error:', err);
+    const toast = document.getElementById('toast');
+    if (toast) {
+      toast.textContent = 'Erreur 3D : vérifie ta connexion au premier chargement (Three.js).';
+      toast.classList.add('show');
+    }
+  }
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootValombre);
+} else {
+  bootValombre();
+}
+
+</script>
+</body>
+</html>
