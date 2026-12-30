@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c141c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Valombre" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>Valombre : Les Braises d'Éther</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="dmg-layer"></div>
+  <div id="toast"></div>
+
+  <!-- TITLE SCREEN -->
+  <div id="title-screen">
+    <div class="title-badge">RPG D'ACTION 3D · MOBILE</div>
+    <h1>VALOMBRE</h1>
+    <div class="title-sub">Les Braises d'Éther</div>
+    <div class="title-actions">
+      <button id="btn-continue" class="ui-btn gold hidden">Continuer</button>
+      <button id="btn-new-game" class="ui-btn primary">Nouvelle partie</button>
+    </div>
+    <div class="title-hint">
+      Mobile : joystick gauche, glisser à droite pour la caméra.<br />
+      Clavier : ZQSD/WASD · Espace (Attaque) · Shift (Esquive) · E (Interagir) · F (Spécial) · R (Potion)
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top-left">
+      <div class="hud-meta">
+        <span id="txt-lvl">Niv. 1</span>
+        <span id="txt-gold" class="gold-txt">35 Or</span>
+      </div>
+      <div class="bar-wrap">
+        <div id="bar-hp" class="bar hp"></div>
+        <span id="txt-hp" class="bar-txt">120/120</span>
+      </div>
+      <div class="bar-wrap thin"><div id="bar-sta" class="bar sta"></div></div>
+      <div class="bar-wrap xp"><div id="bar-xp" class="bar xp"></div></div>
+    </div>
+
+    <div class="hud-compass">
+      <span id="compass-arrow">▲</span>
+      <span id="compass-dist">Donjon</span>
+    </div>
+    <div id="hud-quest-text" class="hud-quest-pill">Le Gardien des Braises</div>
+
+    <div class="hud-top-right">
+      <button id="btn-recenter" class="icon-btn" title="Recentrer caméra">◎</button>
+      <button id="btn-mute" class="icon-btn" title="Son">🔊</button>
+      <button id="btn-menu" class="icon-btn" title="Menu">☰</button>
+    </div>
+
+    <div id="boss-hud" class="hidden">
+      <div id="boss-name">Malakor, Gardien des Braises</div>
+      <div class="bar-wrap"><div id="bar-boss" class="bar boss"></div></div>
+    </div>
+
+    <!-- Left Virtual Joystick -->
+    <div id="joy-zone">
+      <div id="joy-base"><div id="joy-knob"></div></div>
+    </div>
+
+    <!-- Right Touch Action Cluster -->
+    <div class="action-cluster">
+      <button id="btn-interact" class="act-btn hidden">✦<span id="interact-label">Interagir</span></button>
+      <button id="btn-potion" class="act-btn">🧪<span id="pot-count">3</span></button>
+      <button id="btn-special" class="act-btn">✹</button>
+      <button id="btn-dodge" class="act-btn">⟿</button>
+      <button id="btn-attack" class="act-btn">⚔</button>
+    </div>
+  </div>
+
+  <!-- DIALOGUE / SHOP / ALTAR MODAL -->
+  <div id="dialogue-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="dlg-speaker">PNJ</h2>
+        <button id="btn-close-dlg" class="ui-btn small">✕</button>
+      </div>
+      <div id="dlg-role" class="dlg-role"></div>
+      <div id="dlg-text" class="dlg-text"></div>
+      <div id="dlg-actions" class="dlg-actions"></div>
+    </div>
+  </div>
+
+  <!-- INVENTORY / QUESTS / SETTINGS MODAL -->
+  <div id="menu-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Journal du Héros</h2>
+        <button id="btn-close-modal" class="ui-btn small">✕</button>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="inv">Équipement</button>
+        <button class="tab-btn" data-tab="quests">Quêtes</button>
+        <button class="tab-btn" data-tab="settings">Options</button>
+      </div>
+      <div id="tab-inv">
+        <div id="inv-stats" class="stats-grid"></div>
+        <div id="inv-upgrades"></div>
+        <div id="inv-items"></div>
+      </div>
+      <div id="tab-quests" class="hidden">
+        <div id="quest-list"></div>
+      </div>
+      <div id="tab-settings" class="hidden">
+        <div class="item-name">Qualité graphique</div>
+        <div class="qual-row">
+          <button class="qual-btn" data-q="low">Basse</button>
+          <button class="qual-btn active" data-q="med">Moyenne</button>
+          <button class="qual-btn" data-q="high">Haute</button>
+        </div>
+        <div class="dlg-actions">
+          <button id="btn-manual-save" class="ui-btn primary">Sauvegarder maintenant</button>
+          <button id="btn-reset-save" class="ui-btn">Recommencer une partie</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY SCREEN -->
+  <div id="victory-screen" class="modal-backdrop hidden">
+    <div class="modal-card" style="text-align:center;">
+      <div class="title-badge">VICTOIRE</div>
+      <h2 style="color:var(--gold);margin-bottom:8px;">Malakor est vaincu !</h2>
+      <p class="dlg-text">Vous avez brisé la malédiction de Valombre et obtenu l'<strong>Épée des Braises d'Éther</strong> (+28 ATK), 250 XP et 150 Or.</p>
+      <div class="dlg-actions">
+        <button id="btn-vic-continue" class="ui-btn primary">Continuer l'exploration</button>
+        <button id="btn-vic-restart" class="ui-btn">Nouvelle partie</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER SCREEN -->
+  <div id="gameover-screen" class="modal-backdrop hidden">
+    <div class="modal-card" style="text-align:center;">
+      <h2 style="color:#ff5e5e;margin-bottom:8px;">Vous êtes tombé...</h2>
+      <p class="dlg-text">Les braises d'éther vous rappellent au village. Vos objets et niveaux sont conservés.</p>
+      <div class="dlg-actions">
+        <button id="btn-go-retry" class="ui-btn primary">Reprendre au village</button>
+        <button id="btn-go-new" class="ui-btn">Nouvelle partie</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>

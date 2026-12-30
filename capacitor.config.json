@@ -1,0 +1,13 @@
+{
+  "appId": "com.valombre.rpg",
+  "appName": "Valombre",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#0c141c",
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
